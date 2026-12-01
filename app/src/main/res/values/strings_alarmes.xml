@@ -1,0 +1,25 @@
+<!-- Textos da parte B num ficheiro à parte, para não mexer no strings.xml do grupo -->
+<resources>
+    <string name="alarme_canal_nome">Alarmes de medicamentos</string>
+    <string name="alarme_canal_desc">Avisos antes, à hora e depois de cada toma.</string>
+    <string name="alarme_titulo_20">%1$s daqui a 20 minutos</string>
+    <string name="alarme_titulo_10">%1$s daqui a 10 minutos</string>
+    <string name="alarme_titulo_5">%1$s daqui a 5 minutos</string>
+    <string name="alarme_titulo_hora">Hora de tomar %1$s</string>
+    <string name="alarme_titulo_atraso">Atrasada %2$d min: %1$s</string>
+    <string name="alarme_ja_tomei">Já tomei</string>
+    <string name="alarme_mais_tarde">Mais tarde (10 min)</string>
+    <string name="alarme_sms">Lembrete de Medicamentos: %1$s não confirmou a toma de %2$s das %3$s.</string>
+    <string name="alarme_sms_sem_nome">a pessoa que acompanha</string>
+
+    <!-- ecrã 13 -->
+    <string name="alarme_hora_da_toma">HORA DA TOMA</string>
+    <string name="alarme_atrasada_min">Atrasada %1$d min</string>
+    <string name="alarme_aviso_repete">Sem confirmação, o aviso repete de 5 em 5 minutos.</string>
+
+    <!-- ecrã 14 -->
+    <string name="alarme_registado">Registado!</string>
+    <string name="alarme_tomou">Tomou %1$s às %2$s</string>
+    <string name="alarme_inicio">Voltar ao início</string>
+    <string name="alarme_enganei">Enganei-me, ainda não tomei (%1$d s)</string>
+</resources>

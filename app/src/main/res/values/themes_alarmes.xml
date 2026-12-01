@@ -1,0 +1,7 @@
+<!-- Tema dos ecrãs 13 e 14: sem barra de cima, e com a hora e os ícones de cima a preto (o fundo é claro) -->
+<resources>
+    <style name="Theme.Alarme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

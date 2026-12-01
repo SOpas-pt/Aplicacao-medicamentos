@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- PARTE B: copiar para o projeto do grupo (avisar o grupo antes) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- deixa o ecrã 13 abrir por cima do bloqueio -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- sem isto, a app não instalava em aparelhos sem rede móvel -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+
+        <!-- só para testes: não copiar -->
+        <activity
+            android:name=".TesteActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- PARTE B: copiar os ecrãs 13 e 14. showWhenLocked/turnScreenOn: aparecem com o telemóvel bloqueado -->
+        <activity
+            android:name=".alarmes.AlarmeActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Alarme"
+            android:turnScreenOn="true" />
+        <activity
+            android:name=".alarmes.TomaRegistadaActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Alarme" />
+
+        <!-- PARTE B: copiar os 3 receivers. exported="false": outras apps não os podem chamar -->
+        <receiver
+            android:name=".alarmes.AlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".alarmes.AcaoReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".alarmes.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
