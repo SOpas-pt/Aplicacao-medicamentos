@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fitsSystemWindows fica no layout de fora: no mesmo layout, anulava o padding -->
+<!-- Painel de teste (não vai para o projeto do grupo).
+     fitsSystemWindows fica no layout de fora: no mesmo layout, anulava o padding -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -17,6 +18,18 @@
             android:layout_height="wrap_content"
             android:paddingBottom="16dp"
             android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btnHoje"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Abrir a app (Hoje)" />
+
+        <Button
+            android:id="@+id/btnExemplo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Carregar dados de exemplo" />
 
         <Button
             android:id="@+id/btnPermissoes"

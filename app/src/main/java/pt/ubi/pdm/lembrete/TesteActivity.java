@@ -2,6 +2,7 @@ package pt.ubi.pdm.lembrete;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -19,12 +20,16 @@ import java.util.Date;
 import java.util.Locale;
 
 import pt.ubi.pdm.lembrete.alarmes.AlarmScheduler;
-import pt.ubi.pdm.lembrete.alarmes.Dados;
 import pt.ubi.pdm.lembrete.alarmes.NotificacaoHelper;
+import pt.ubi.pdm.lembrete.data.FirestoreRepository;
 import pt.ubi.pdm.lembrete.data.Medicamento;
 import pt.ubi.pdm.lembrete.databinding.ActivityTesteBinding;
+import pt.ubi.pdm.lembrete.ui.hoje.MainActivity;
 
-/** Ecrã só para testar a parte B. Não vai para o projeto do grupo. */
+/**
+ * Painel só para testar (não vai para o projeto do grupo): cria medicamentos de teste, marca os alarmes
+ * (como o ecrã 10 da Pessoa A fará) e deixa abrir o ecrã Hoje.
+ */
 public class TesteActivity extends AppCompatActivity {
 
     private ActivityTesteBinding ecra;
@@ -42,6 +47,8 @@ public class TesteActivity extends AppCompatActivity {
 
         ecra.edtTelefone.setText(getSharedPreferences("prefs_lembrete", MODE_PRIVATE)
                 .getString("cuidadorTelefone", ""));
+        ecra.btnHoje.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
+        ecra.btnExemplo.setOnClickListener(v -> carregarExemplo());
         ecra.btnPermissoes.setOnClickListener(v -> pedirPermissoes.launch(
                 new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.SEND_SMS}));
         // o botão só aparece quando falta a permissão, o que só acontece no Android 12+
@@ -62,47 +69,74 @@ public class TesteActivity extends AppCompatActivity {
     private void mostrarEstado() {
         boolean exatos = AlarmScheduler.podeAlarmesExatos(this);
         boolean sms = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-        ecra.txtEstado.setText("Notificações: "
-                + (NotificationManagerCompat.from(this).areNotificationsEnabled() ? "sim" : "não")
-                + "\nAlarmes exatos: " + (exatos ? "sim" : "não")
-                + "\nSMS: " + (sms ? "sim" : "não")
-                + "\nMedicamentos de teste: " + Dados.medicamentosDeTeste(this).size());
+        FirestoreRepository.get().obterMedicamentos(medicamentos ->
+                ecra.txtEstado.setText("Notificações: "
+                        + (NotificationManagerCompat.from(this).areNotificationsEnabled() ? "sim" : "não")
+                        + "\nAlarmes exatos: " + (exatos ? "sim" : "não")
+                        + "\nSMS: " + (sms ? "sim" : "não")
+                        + "\nMedicamentos: " + medicamentos.size()));
         ecra.btnExatos.setVisibility(exatos ? View.GONE : View.VISIBLE);
+    }
+
+    /** O nome e o contacto que o ecrã 03 da Pessoa A guardaria. Nomes das preferências: os do plano. */
+    private void guardarPreferencias() {
+        SharedPreferences prefs = getSharedPreferences("prefs_lembrete", MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit()
+                .putString("nome", "Maria")
+                .putString("cuidadorTelefone", ecra.edtTelefone.getText().toString().trim());
+        if (prefs.getString("cuidadorNome", "").isEmpty()) editor.putString("cuidadorNome", "Ana (filha)");
+        editor.apply();
+    }
+
+    /** 4 medicamentos com os últimos 7 dias de tomas; os alarmes ficam marcados a sério. */
+    private void carregarExemplo() {
+        cancelarAlarmes();
+        guardarPreferencias();
+        for (Medicamento m : FirestoreRepository.get().carregarExemplo()) {
+            AlarmScheduler.agendarMedicamento(this, m);
+        }
+        Toast.makeText(this, "Dados de exemplo carregados", Toast.LENGTH_SHORT).show();
+        mostrarEstado();
     }
 
     /** Cria um medicamento inventado com a toma daqui a "minutos" e marca os alarmes. */
     private void criarTeste(int minutos) {
-        // os nomes das preferências são os do plano
-        getSharedPreferences("prefs_lembrete", MODE_PRIVATE).edit()
-                .putString("nome", "Maria")
-                .putString("cuidadorTelefone", ecra.edtTelefone.getText().toString().trim())
-                .apply();
+        guardarPreferencias();
 
         Medicamento m = new Medicamento();
-        m.id = "teste" + System.currentTimeMillis() % 1_000_000;
         m.nome = "Ben-u-ron";
         m.dosagem = "500 mg";
         m.formato = "comprimido";
         m.quantidadePorToma = 1;
         m.instrucao = "depois de comer";
+        m.stock = 20;
         String horario = new SimpleDateFormat("HH:mm", Locale.ROOT)
                 .format(new Date(System.currentTimeMillis() + minutos * 60_000L));
         m.horarios.add(horario);
 
-        Dados.guardarTeste(this, m);
+        // o que o ecrã 10 da Pessoa A fará: grava o medicamento e chama o AlarmScheduler
+        FirestoreRepository.get().adicionarMedicamento(m, id -> { });
         AlarmScheduler.agendarMedicamento(this, m);
         Toast.makeText(this, "Toma marcada para as " + horario, Toast.LENGTH_SHORT).show();
         mostrarEstado();
     }
 
     private void apagarTudo() {
-        int apagados = 0;
-        for (Medicamento m : Dados.medicamentosDeTeste(this)) {
-            AlarmScheduler.cancelarMedicamento(this, m.id);
-            apagados++;
-        }
-        Dados.apagarTestes(this);
+        int apagados = cancelarAlarmes();
+        FirestoreRepository.get().apagarTudo();
         Toast.makeText(this, "Apagados: " + apagados + " medicamento(s) e os alarmes", Toast.LENGTH_SHORT).show();
         mostrarEstado();
+    }
+
+    /** Cancela os alarmes de todos os medicamentos e diz quantos eram. */
+    private int cancelarAlarmes() {
+        int[] total = {0};
+        FirestoreRepository.get().obterMedicamentos(medicamentos -> {
+            for (Medicamento m : medicamentos) {
+                AlarmScheduler.cancelarMedicamento(this, m.id);
+                total[0]++;
+            }
+        });
+        return total[0];
     }
 }

@@ -1,68 +1,56 @@
-# Lembrete de Medicamentos: Parte B (alarmes e notificações)
+# Lembrete de Medicamentos: parte B + parte C juntas (teste)
 
-Projeto de teste da **Pessoa B**. Tem tudo o que é da parte B no pacote `pt.ubi.pdm.lembrete.alarmes`, a funcionar sozinho, com uma base de dados de mentira (`Dados.java`). Java, API 29, sem bibliotecas de fora.
+Projeto de teste com a **parte B** (alarmes e notificações) e a **parte C** (ecrãs Hoje, Mais, Histórico e Compras) a funcionar juntas. O que falta é a **parte A**: no lugar da base de dados está uma versão de mentira (`data/FirestoreRepository.java`).
 
-Quando o projeto do grupo existir, copia-se a parte B para lá (ver "Como juntar").
+Java, API 29. Só leva uma biblioteca de fora, o Material (para a `BottomNavigationView`, como diz o plano).
 
 ## O que está feito
 
-| Tarefa do plano (Pessoa B) | Estado |
-|---|---|
-| Canal de notificações e permissão (Android 13+) | Feito. O pedido está no painel de teste; o ecrã 04 (Pessoa A) tem de o fazer |
-| `AlarmScheduler`: marcar a próxima toma de cada horário | Feito |
-| Avisos 20, 10 e 5 minutos antes e alarme à hora | Feito |
-| Botões "Já tomei" e "Mais tarde (10 min)" | Feito |
-| Ao confirmar: registar a toma e cancelar os avisos | Feito (a base de dados é provisória) |
-| Atraso de 5 em 5 min; aos 45 min SMS ao cuidador e toma ESQUECIDA | Feito |
-| Marcar a toma seguinte (cadeia) | Feito |
-| `BootReceiver`: voltar a marcar tudo depois de reiniciar | Feito |
-| Ecrã 13 (alarme em ecrã inteiro) e ecrã 14 (registado, "Enganei-me") | Feito, com o aspeto do wireframe |
+| Ecrã | Onde está | Estado |
+|---|---|---|
+| 05 Hoje (a toma de agora, as que faltam, a semana, ligar ao cuidador) | `ui/hoje` | Feito |
+| 07 Mais (histórico, compras, cuidador, tamanho da letra) | `ui/mais/MaisActivity` | Feito |
+| 15 Histórico (score, dias, esquecimentos, PDF, resumo) | `ui/mais/HistoricoActivity` + `analise` | Feito |
+| 16 Compras (stock, WhatsApp e SMS) | `ui/mais/ComprasActivity` | Feito |
+| 12, 13 e 14 (avisos, alarme, registado) e os alarmes todos | `alarmes` | Feito |
+| Navegação com 3 separadores | `ui/BarraNavegacao` | Feito |
+| 06 Medicamentos | `ui/medicamentos` | **Provisório: é da Pessoa A** |
 
-**Falta:** ligar à base de dados real (Pessoa A), testar num telemóvel real e escrever a secção do relatório.
-
-Ficou de fora do wireframe: foto da caixa, código de barras, "Ouvir outra vez" (voz) e "Próximo medicamento".
+Ficou de fora, por não estar no plano ou ter sido retirado: leitura por voz, foto da caixa, código de barras, "Mais tarde" no cartão do Hoje e o interruptor de voz no ecrã 07.
 
 ## Como experimentar
 
-1. Android Studio → **File → Open** → esta pasta. Esperar pelo Gradle.
-2. Emulador com Android 13 ou superior (testado no Android 17) → **Run**.
-3. **Permitir notificações e SMS** e, se aparecer, **Permitir alarmes exatos**.
-4. Escrever um número no campo (é o do cuidador, para onde vai o SMS; no emulador serve qualquer um).
-5. **Toma daqui a 2 minutos** e esperar. Aparece a notificação e, com o ecrã bloqueado, o ecrã 13.
-6. **Já tomei** → ecrã 14. **Toma daqui a 21 min** mostra os avisos antes da hora.
-7. **Apagar tudo** limpa os medicamentos de teste. Logcat: filtro `Alarmes` ou `Dados`.
+1. Android Studio → **File → Open** → esta pasta. Emulador com Android 13 ou superior → **Run**.
+2. Abre o separador **Mais**, desce e carrega em **Painel de teste** → **Permitir notificações e SMS** e, se aparecer, **Permitir alarmes exatos**.
+3. **Carregar dados de exemplo**: 4 medicamentos, 7 dias de histórico e os alarmes marcados a sério. Ou **Toma daqui a 2 minutos** (e **21 min**, com os pré-avisos).
+4. **Abrir a app (Hoje)**. Quando um alarme toca, o ecrã Hoje, o Histórico e as Compras atualizam-se com o "Já tomei" (do cartão, da notificação ou do ecrã 13).
+5. **Apagar tudo** limpa os dados e os alarmes.
 
-Para não esperar 45 minutos: no emulador, desligar a hora automática e avançar o relógio.
+Para não esperar: no emulador, desligar a hora automática e avançar o relógio.
 
-## Como juntar ao projeto do grupo
+## Provisório (a Pessoa A troca)
 
-1. Copiar `app/src/main/java/pt/ubi/pdm/lembrete/alarmes/` (a pasta toda).
-2. Copiar `res/layout/activity_alarme.xml`, `res/layout/activity_toma_registada.xml`, `res/values/strings_alarmes.xml`, `res/values/themes_alarmes.xml` e os 6 ficheiros `res/drawable/alarme_*.xml`.
-3. No `AndroidManifest.xml` (**avisar o grupo antes**): as linhas marcadas "PARTE B" (5 permissões, `uses-feature` do telefone, 2 activities, 3 receivers).
-4. **Não copiar:** `TesteActivity`, `activity_teste.xml` e `data/Medicamento.java` (usa-se a da Pessoa A).
-5. Em `Dados.java` (único ficheiro que fala com a base de dados), trocar os `Log.i` pelas chamadas ao `FirestoreRepository`, e apagar o que diz "só para o ecrã de teste".
+- `data/Medicamento.java`, `data/Toma.java` e `data/FirestoreRepository.java`: os campos e os métodos do plano, com os dados no telemóvel. A `App.java` só existe por causa deste repositório.
+- `ui/medicamentos/MedicamentosActivity.java`: o ecrã 06 a sério é da Pessoa A.
+- `alarmes/Dados.java`: as chamadas da parte B ao repositório (a troca é aqui).
+- **Só para testes, não copiar:** `TesteActivity`, `activity_teste.xml` e a linha "Painel de teste" do ecrã 07 (`btnPainelTeste`).
 
-## O que cada pessoa tem de fazer
+## Para juntar ao projeto do grupo
 
-**Pessoa A**
-- `Dados.java`: `criarToma` (pode correr várias vezes para a mesma toma sem mudar o estado), `confirmarToma` (descontar o stock aqui), `marcarToma(tomaId, "ATRASADA" | "ESQUECIDA")`, `obterMedicamentos`.
-- **Método novo, não está no plano:** `desfazerToma(tomaId, medId, estado)`, para o "Enganei-me": repor `horaConfirmada = null` e `desvioMin`, pôr o estado e devolver o stock.
-- Ecrãs 10 e 11: `AlarmScheduler.agendarMedicamento(this, med)` ao gravar, alterar ou pausar; `AlarmScheduler.cancelarMedicamento(this, med.id)` ao apagar. Se mudar um horário, apagar também a toma antiga da base de dados.
-- A classe `Medicamento` tem de ter: `id`, `nome`, `dosagem`, `formato`, `quantidadePorToma`, `instrucao`, `horarios` (lista de "HH:mm") e `ativo`. Se os nomes forem outros, ajustar só em `AlarmScheduler` e `Dados`.
-- Ecrã 04: pedir `POST_NOTIFICATIONS`, `SEND_SMS` e a permissão dos alarmes exatos (o código está em `TesteActivity`).
+1. **Parte B:** ver o README do ramo `b-alarmes` (pasta `alarmes`, layouts, textos, tema, 6 desenhos e linhas do manifesto).
+2. **Parte C:** copiar `ui/hoje`, `ui/mais`, `ui/BarraNavegacao.java`, `analise`, `util`, os layouts `activity_hoje`, `hoje_*`, `item_*`, `activity_mais`, `activity_historico`, `historico_cabecalho`, `activity_compras`, `compras_*`, o menu, as cores, os `ic_*`, `dia_*` e `pilula_*`, e os ficheiros `strings_c.xml` e `themes_c.xml`.
+3. No `AndroidManifest.xml` (**avisar o grupo antes**): as 4 activities da parte C e `.ui.hoje.MainActivity` como ecrã inicial.
+4. O ecrã 07 guarda em `prefs_lembrete` o `cuidadorNome`, o `cuidadorTelefone` e o `tamanhoLetra` ("A", "A+" ou "A++"). O `Letra.aplicar` põe a letra escolhida em cada ecrã.
+5. Pôr o `Material` nas dependências (`libs.material`).
 
-**Pessoa C**
-- Ecrã 05, "Já tomei": `repo.confirmarToma(...)` e `AlarmScheduler.cancelarAvisos(this, tomaId)`.
-- Ecrã 07: guardar em `prefs_lembrete` o `nome` e o `cuidadorTelefone` (o SMS usa-os). O `vozLigada` já não é preciso.
-- A `MainActivity` (Hoje) é a que as notificações abrem.
+## Pessoa A: o que tem de ter
 
-**Mudança face ao plano:** `agendarMedicamento`, `cancelarMedicamento` e `cancelarAvisos` levam o `Context` como primeiro argumento.
+- Os métodos do plano com os mesmos nomes: `obterMedicamentos`, `ouvirTomasDoDia`, `obterTomasEntre`, `confirmarToma`, `criarToma`, `marcarToma`, `atualizarStock`. Se as assinaturas forem outras, ajustar só nas chamadas (`Dados`, `MainActivity`, `HistoricoActivity`, `ComprasActivity`, `MaisActivity`).
+- **Método novo, não está no plano:** `desfazerToma(tomaId, medId, estado)`, para o "Enganei-me".
+- `confirmarToma` deve descontar o stock (o ecrã Hoje e a notificação usam o mesmo método).
 
-## Decisões e limitações
+## Limitações
 
-- Todos os alarmes usam `setAlarmClock` e não `setExactAndAllowWhileIdle`: em repouso, este só toca uma vez de 9 em 9 minutos e os nossos avisos estão a 5 minutos uns dos outros. Aparece um ícone de despertador na barra de cima.
-- Sem a permissão dos alarmes exatos, a app usa alarmes aproximados (podem atrasar-se). Se a pessoa retirar a permissão, o Android apaga os alarmes.
-- Uma toma que já passou da hora (menos de 45 min) perde-se se o telemóvel reiniciar ou se o medicamento for alterado nesse momento.
-- O SMS vai sem acentos: com acentos, deu erro no Android 17. Precisa de `SEND_SMS`; em Android 15 ou superior, uma app instalada por APK pode ter essa permissão bloqueada. Só um telemóvel real confirma.
-- Cada toma marca 13 alarmes e o Android aceita 500 por app (cerca de 38 horários).
-- Testado só no emulador. Falta testar num telemóvel real: ecrã bloqueado, reiniciado, sem internet.
+- Testado só no emulador (Android 17). Falta um telemóvel real.
+- O PDF é guardado nas Transferências (`MediaStore`) e oferecido para enviar; não foi aberto num leitor de PDF.
+- O envio por WhatsApp só foi visto no caminho sem WhatsApp instalado (abre o seletor de apps).

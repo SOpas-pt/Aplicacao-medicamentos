@@ -1,0 +1,44 @@
+<!-- Tema dos ecrãs da Pessoa C (05, 07, 15, 16): Material, sem barra de cima, com as cores dos wireframes -->
+<resources>
+    <style name="Theme.LembreteC" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#2555D8</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E3EAFB</item>
+        <item name="colorOnSecondaryContainer">#2555D8</item>
+        <item name="android:colorBackground">#FAFAFA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- Botões dos wireframes: verde, azul e com contorno escuro -->
+    <style name="Botao.Verde" parent="Widget.Material3.Button">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:minHeight">68dp</item>
+        <item name="backgroundTint">#1E7B4A</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Botao.Azul" parent="Widget.Material3.Button">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="backgroundTint">#2555D8</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Botao.Contorno" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">#17181C</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="strokeColor">#17181C</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+</resources>

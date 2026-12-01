@@ -1,0 +1,115 @@
+package pt.ubi.pdm.lembrete.ui.mais;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import pt.ubi.pdm.lembrete.R;
+import pt.ubi.pdm.lembrete.TesteActivity;
+import pt.ubi.pdm.lembrete.analise.Stock;
+import pt.ubi.pdm.lembrete.data.FirestoreRepository;
+import pt.ubi.pdm.lembrete.data.Medicamento;
+import pt.ubi.pdm.lembrete.databinding.ActivityMaisBinding;
+import pt.ubi.pdm.lembrete.ui.BarraNavegacao;
+import pt.ubi.pdm.lembrete.util.Letra;
+
+/** Ecrã 07: Mais. Histórico, compras, contacto do cuidador e tamanho da letra (tudo em SharedPreferences). */
+public class MaisActivity extends AppCompatActivity {
+
+    private ActivityMaisBinding ecra;
+    private SharedPreferences prefs;
+
+    @Override
+    protected void attachBaseContext(Context novo) {
+        super.attachBaseContext(Letra.aplicar(novo));
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ecra = ActivityMaisBinding.inflate(getLayoutInflater());
+        setContentView(ecra.getRoot());
+        prefs = getSharedPreferences("prefs_lembrete", MODE_PRIVATE);
+
+        BarraNavegacao.configurar(this, ecra.barra, R.id.nav_mais);
+        ecra.cartaoHistorico.setOnClickListener(v -> startActivity(new Intent(this, HistoricoActivity.class)));
+        ecra.cartaoCompras.setOnClickListener(v -> startActivity(new Intent(this, ComprasActivity.class)));
+        ecra.btnAlterar.setOnClickListener(v -> alterarContacto());
+        ecra.btnPainelTeste.setOnClickListener(v -> startActivity(new Intent(this, TesteActivity.class)));
+
+        String tamanho = prefs.getString("tamanhoLetra", "A");
+        ecra.grupoLetra.check("A++".equals(tamanho) ? R.id.btnLetraAmaismais
+                : "A+".equals(tamanho) ? R.id.btnLetraAmais : R.id.btnLetraA);
+        ecra.grupoLetra.addOnButtonCheckedListener((grupo, id, marcado) -> {
+            if (!marcado) return;
+            String novo = id == R.id.btnLetraAmaismais ? "A++" : id == R.id.btnLetraAmais ? "A+" : "A";
+            if (!novo.equals(prefs.getString("tamanhoLetra", "A"))) {
+                prefs.edit().putString("tamanhoLetra", novo).apply();
+                recreate(); // o ecrã volta a abrir com a letra nova
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mostrarContacto();
+        FirestoreRepository.get().obterMedicamentos(medicamentos -> {
+            int aAcabar = 0;
+            for (Medicamento m : medicamentos) if (m.ativo && Stock.aAcabar(m)) aAcabar++;
+            ecra.txtNumeroCompras.setText(String.valueOf(aAcabar));
+            ecra.txtNumeroCompras.setVisibility(aAcabar > 0 ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    private void mostrarContacto() {
+        String nome = prefs.getString("cuidadorNome", "").trim();
+        String telefone = prefs.getString("cuidadorTelefone", "").trim();
+        ecra.txtNomeCuidador.setText(nome.isEmpty() ? getString(R.string.mais_sem_cuidador) : nome);
+        ecra.txtTelemovelCuidador.setText(telefone.isEmpty() ? getString(R.string.mais_sem_telemovel) : telefone);
+
+        // a parte B só envia o SMS aos 45 minutos se houver número
+        boolean ligado = !telefone.isEmpty();
+        ecra.txtEstadoSms.setText(ligado ? R.string.mais_ligado : R.string.mais_desligado);
+        ecra.txtEstadoSms.setBackgroundResource(ligado ? R.drawable.pilula_verde : R.drawable.pilula_cinzenta);
+    }
+
+    private void alterarContacto() {
+        int margem = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout caixa = new LinearLayout(this);
+        caixa.setOrientation(LinearLayout.VERTICAL);
+        caixa.setPadding(margem, margem / 2, margem, 0);
+
+        EditText nome = new EditText(this);
+        nome.setHint(R.string.mais_dialogo_nome);
+        nome.setText(prefs.getString("cuidadorNome", ""));
+        EditText telemovel = new EditText(this);
+        telemovel.setHint(R.string.mais_dialogo_telemovel);
+        telemovel.setInputType(InputType.TYPE_CLASS_PHONE);
+        telemovel.setText(prefs.getString("cuidadorTelefone", ""));
+        caixa.addView(nome);
+        caixa.addView(telemovel);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.mais_alterar)
+                .setView(caixa)
+                .setPositiveButton(R.string.mais_guardar, (d, w) -> {
+                    prefs.edit()
+                            .putString("cuidadorNome", nome.getText().toString().trim())
+                            .putString("cuidadorTelefone", telemovel.getText().toString().trim())
+                            .apply();
+                    mostrarContacto();
+                })
+                .setNegativeButton(R.string.mais_cancelar, null)
+                .show();
+    }
+}

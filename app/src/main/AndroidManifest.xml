@@ -13,19 +13,40 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
+    <!-- android:name=".App" só é preciso por causa do repositório de mentira -->
     <application
+        android:name=".App"
         android:label="@string/app_name"
-        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+        android:theme="@style/Theme.LembreteC">
 
-        <!-- só para testes: não copiar -->
+        <!-- PARTE C: o ecrã inicial é o Hoje (as notificações da parte B abrem este ecrã) -->
         <activity
-            android:name=".TesteActivity"
+            android:name=".ui.hoje.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.mais.MaisActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.mais.HistoricoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.mais.ComprasActivity"
+            android:exported="false" />
+
+        <!-- PROVISÓRIO: é da Pessoa A -->
+        <activity
+            android:name=".ui.medicamentos.MedicamentosActivity"
+            android:exported="false" />
+
+        <!-- só para testes: não copiar -->
+        <activity
+            android:name=".TesteActivity"
+            android:exported="false" />
 
         <!-- PARTE B: copiar os ecrãs 13 e 14. showWhenLocked/turnScreenOn: aparecem com o telemóvel bloqueado -->
         <activity
