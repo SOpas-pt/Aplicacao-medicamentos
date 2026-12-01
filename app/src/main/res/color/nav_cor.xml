@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Azul no separador escolhido, cinzento escuro nos outros -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#2555D8" android:state_checked="true" />
+    <item android:color="#3C3F46" />
+</selector>

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LembreteAlarmes"
+rootProject.name = "LembreteBC"
 include(":app")

@@ -1,0 +1,75 @@
+<!-- Textos da parte C num ficheiro à parte, para não mexer no strings.xml do grupo -->
+<resources>
+    <string name="nav_hoje">Hoje</string>
+    <string name="nav_medicamentos">Medicamentos</string>
+    <string name="nav_mais">Mais</string>
+    <string name="voltar">‹  Voltar</string>
+
+    <!-- ecrã 05: Hoje -->
+    <string name="hoje_bom_dia">Bom dia</string>
+    <string name="hoje_boa_tarde">Boa tarde</string>
+    <string name="hoje_boa_noite">Boa noite</string>
+    <string name="hoje_agora">AGORA · %1$s</string>
+    <string name="hoje_atrasada">ATRASADA · %1$s</string>
+    <string name="hoje_em_breve">EM BREVE · %1$s</string>
+    <string name="hoje_ja_tomei">Já tomei</string>
+    <string name="hoje_ainda_falta">Ainda falta hoje</string>
+    <string name="hoje_semana">Esta semana: %1$d de %2$d tomas</string>
+    <string name="hoje_sem_tomas">Hoje não há mais nada por tomar.</string>
+    <string name="hoje_ligar">Ligar a %1$s</string>
+    <string name="hoje_ligar_cuidador">Ligar ao cuidador</string>
+
+    <!-- ecrã 07: Mais -->
+    <string name="mais_titulo">Mais</string>
+    <string name="mais_historico">Histórico e relatório</string>
+    <string name="mais_compras">Compras</string>
+    <string name="mais_confianca">Pessoa de confiança</string>
+    <string name="mais_sem_cuidador">Sem cuidador</string>
+    <string name="mais_sem_telemovel">Toca em Alterar contacto</string>
+    <string name="mais_alterar">Alterar contacto</string>
+    <string name="mais_sms">Avisar por SMS se eu não tomar em 45 min</string>
+    <string name="mais_ligado">Ligado</string>
+    <string name="mais_desligado">Desligado</string>
+    <string name="mais_letra">Letra</string>
+    <string name="mais_tamanho">Tamanho da letra</string>
+    <string name="mais_painel_teste">Painel de teste (só para testar)</string>
+    <string name="mais_dialogo_nome">Nome do cuidador</string>
+    <string name="mais_dialogo_telemovel">Telemóvel</string>
+    <string name="mais_guardar">Guardar</string>
+    <string name="mais_cancelar">Cancelar</string>
+
+    <!-- ecrã 15: Histórico -->
+    <string name="hist_titulo">Histórico</string>
+    <string name="hist_semana">Esta semana tomou</string>
+    <string name="hist_de">%1$d de %2$d</string>
+    <string name="hist_score">%1$d %%</string>
+    <string name="hist_desvio">Desvio médio: %1$d min</string>
+    <string name="hist_esqueceu">Esqueceu-se · %1$s %2$s</string>
+    <string name="hist_atrasado">Atrasado · %1$s %2$s</string>
+    <string name="hist_tomada_depois">%1$s, tomada %2$d min depois</string>
+    <string name="hist_invulgar">Costuma tomá-lo sempre a horas.</string>
+    <string name="hist_sem_ocorrencias">Sem esquecimentos nem atrasos esta semana.</string>
+    <string name="hist_pdf">Relatório para o médico (PDF)</string>
+    <string name="hist_resumo">Enviar resumo ao cuidador</string>
+    <string name="hist_pdf_guardado">PDF guardado em Transferências: %1$s</string>
+    <string name="hist_pdf_erro">Não foi possível criar o PDF.</string>
+    <string name="hist_enviar">Enviar</string>
+    <string name="hist_resumo_texto">Resumo da semana: tomou %1$d de %2$d tomas (%3$d %%). Esquecimentos: %4$d. Desvio médio: %5$d min.</string>
+
+    <!-- ecrã 16: Compras -->
+    <string name="compras_titulo">Compras</string>
+    <string name="compras_subtitulo">Estes medicamentos estão a acabar:</string>
+    <string name="compras_nenhum">Nenhum medicamento está a acabar.</string>
+    <string name="compras_restam">Restam %1$s · cerca de %2$d dias</string>
+    <string name="compras_restam_pouco">Restam %1$s · menos de 1 dia</string>
+    <string name="compras_outros_semanas">Os outros %1$d ainda chegam para mais de %2$d semanas</string>
+    <string name="compras_outros_dias">Os outros %1$d ainda chegam para mais de %2$d dias</string>
+    <string name="compras_whatsapp">Enviar lista por WhatsApp</string>
+    <string name="compras_sms">Enviar lista por SMS</string>
+    <string name="compras_lista_titulo">Lista de compras (Lembrete de Medicamentos):</string>
+    <string name="compras_enviar">Enviar lista</string>
+
+    <!-- ecrã 06 (provisório, é da Pessoa A) -->
+    <string name="medicamentos_titulo">Medicamentos</string>
+    <string name="medicamentos_aviso">Este ecrã é da Pessoa A. Aqui só mostra os medicamentos de teste.</string>
+</resources>
