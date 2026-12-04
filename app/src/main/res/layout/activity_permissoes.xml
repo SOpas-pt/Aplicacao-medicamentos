@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ecrã 04 - permissões -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Para avisar a horas, a app precisa de autorização para:"
+            android:textColor="#16181C"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:lineSpacingExtra="10dp"
+            android:text="Notificações: mostrar os avisos\nAlarmes: tocar à hora certa\nSMS: avisar a pessoa de confiança"
+            android:textColor="#16181C"
+            android:textSize="20sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="O telemóvel vai perguntar uma de cada vez. Toque em “Permitir”."
+            android:textColor="#3A3F47"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btnPermitir"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="40dp"
+            android:text="Permitir e começar"
+            android:textAllCaps="false"
+            android:textSize="22sp" />
+    </LinearLayout>
+</ScrollView>

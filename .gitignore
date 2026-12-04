@@ -3,3 +3,9 @@
 .idea/
 local.properties
 build/
+google-services.json
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab

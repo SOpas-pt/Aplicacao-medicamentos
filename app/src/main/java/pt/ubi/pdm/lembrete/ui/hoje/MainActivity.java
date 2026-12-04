@@ -28,6 +28,8 @@ import pt.ubi.pdm.lembrete.ui.BarraNavegacao;
 import pt.ubi.pdm.lembrete.ui.mais.HistoricoActivity;
 import pt.ubi.pdm.lembrete.util.Letra;
 import pt.ubi.pdm.lembrete.util.Texto;
+import pt.ubi.pdm.lembrete.data.PrefsHelper;
+import pt.ubi.pdm.lembrete.ui.registo.InicioActivity;
 
 /** Ecrã 05: Hoje. A toma de agora, as que faltam, a semana e o botão para ligar ao cuidador. */
 public class MainActivity extends AppCompatActivity {
@@ -48,6 +50,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (new PrefsHelper(this).isPrimeiraVez()) {
+            startActivity(new Intent(this, InicioActivity.class));
+            finish();
+            return;
+        }
         letraAplicada = tamanhoDaLetra();
         ecra = ActivityHojeBinding.inflate(getLayoutInflater());
         setContentView(ecra.getRoot());

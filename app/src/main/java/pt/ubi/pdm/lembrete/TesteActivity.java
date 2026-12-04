@@ -47,7 +47,13 @@ public class TesteActivity extends AppCompatActivity {
 
         ecra.edtTelefone.setText(getSharedPreferences("prefs_lembrete", MODE_PRIVATE)
                 .getString("cuidadorTelefone", ""));
-        ecra.btnHoje.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
+        // volta ao Hoje que já existe (em vez de abrir outro por cima) e fecha o painel
+        ecra.btnHoje.setOnClickListener(v -> {
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(i);
+            finish();
+        });
         ecra.btnExemplo.setOnClickListener(v -> carregarExemplo());
         ecra.btnPermissoes.setOnClickListener(v -> pedirPermissoes.launch(
                 new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.SEND_SMS}));
@@ -90,15 +96,16 @@ public class TesteActivity extends AppCompatActivity {
 
     /** 4 medicamentos com os últimos 7 dias de tomas; os alarmes ficam marcados a sério. */
     private void carregarExemplo() {
-        cancelarAlarmes();
         guardarPreferencias();
-        for (Medicamento m : FirestoreRepository.get().carregarExemplo()) {
-            AlarmScheduler.agendarMedicamento(this, m);
-        }
-        Toast.makeText(this, "Dados de exemplo carregados", Toast.LENGTH_SHORT).show();
-        mostrarEstado();
+        FirestoreRepository.get().obterMedicamentos(antigos -> {
+            for (Medicamento m : antigos) AlarmScheduler.cancelarMedicamento(this, m.id);
+            for (Medicamento m : FirestoreRepository.get().carregarExemplo()) {
+                AlarmScheduler.agendarMedicamento(this, m);
+            }
+            Toast.makeText(this, "Dados de exemplo carregados", Toast.LENGTH_SHORT).show();
+            mostrarEstado();
+        });
     }
-
     /** Cria um medicamento inventado com a toma daqui a "minutos" e marca os alarmes. */
     private void criarTeste(int minutos) {
         guardarPreferencias();
@@ -121,22 +128,16 @@ public class TesteActivity extends AppCompatActivity {
         mostrarEstado();
     }
 
+    /** Cancela os alarmes de todos os medicamentos e só depois apaga os dados. */
     private void apagarTudo() {
-        int apagados = cancelarAlarmes();
-        FirestoreRepository.get().apagarTudo();
-        Toast.makeText(this, "Apagados: " + apagados + " medicamento(s) e os alarmes", Toast.LENGTH_SHORT).show();
-        mostrarEstado();
+        FirestoreRepository.get().obterMedicamentos(medicamentos -> {
+            for (Medicamento m : medicamentos) AlarmScheduler.cancelarMedicamento(this, m.id);
+            FirestoreRepository.get().apagarTudo();
+            Toast.makeText(this, "Apagados: " + medicamentos.size() + " medicamento(s) e os alarmes",
+                    Toast.LENGTH_SHORT).show();
+            mostrarEstado();
+        });
     }
 
-    /** Cancela os alarmes de todos os medicamentos e diz quantos eram. */
-    private int cancelarAlarmes() {
-        int[] total = {0};
-        FirestoreRepository.get().obterMedicamentos(medicamentos -> {
-            for (Medicamento m : medicamentos) {
-                AlarmScheduler.cancelarMedicamento(this, m.id);
-                total[0]++;
-            }
-        });
-        return total[0];
-    }
+
 }

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ecrãs 02 e 03 - os textos mudam no código conforme o perfil -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/tvAvisoTelemovel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#F5F8FF"
+            android:padding="14dp"
+            android:text="Use o telemóvel de quem toma os medicamentos. É lá que os alarmes vão tocar."
+            android:textColor="#16181C"
+            android:textSize="18sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvPergunta1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Como se chama?"
+            android:textColor="#16181C"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etNome"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="8dp"
+            android:hint="Nome"
+            android:inputType="textPersonName|textCapWords"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/tvPergunta2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="Quem avisamos se se esquecer de um medicamento?"
+            android:textColor="#16181C"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvExplicacao"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Recebe um SMS se a toma não for confirmada em 45 minutos."
+            android:textColor="#3A3F47"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btnContactos"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="16dp"
+            android:text="Escolher dos contactos"
+            android:textAllCaps="false"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/etCuidadorNome"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="12dp"
+            android:hint="Nome da pessoa de confiança"
+            android:inputType="textPersonName|textCapWords"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/etTelefone"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="8dp"
+            android:hint="Telemóvel (9XX XXX XXX)"
+            android:inputType="phone"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/btnContinuar"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="32dp"
+            android:text="Continuar"
+            android:textAllCaps="false"
+            android:textSize="22sp" />
+
+        <Button
+            android:id="@+id/btnMaisTarde"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Fazer isto mais tarde"
+            android:textAllCaps="false"
+            android:textSize="19sp" />
+    </LinearLayout>
+</ScrollView>
