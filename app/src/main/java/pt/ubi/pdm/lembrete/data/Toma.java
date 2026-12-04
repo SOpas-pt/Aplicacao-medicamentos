@@ -12,6 +12,7 @@ public class Toma {
     public static final String ESQUECIDA = "ESQUECIDA";
 
     public String id;              // medId_yyyyMMddHHmm
+    public String perfilId;          // a quem pertence (ecrã "Quem está a utilizar?")
     public String medicamentoId;
     public String nomeMedicamento; // "Benuron 400 mg"
     public String estado = AGENDADA;

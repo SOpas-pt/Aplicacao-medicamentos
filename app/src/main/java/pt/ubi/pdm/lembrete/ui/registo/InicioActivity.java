@@ -6,9 +6,12 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 
 import pt.ubi.pdm.lembrete.R;
+import pt.ubi.pdm.lembrete.TesteActivity;
+import pt.ubi.pdm.lembrete.data.FirestoreRepository;
+import pt.ubi.pdm.lembrete.data.Perfil;
 import pt.ubi.pdm.lembrete.data.PrefsHelper;
 
-/** Ecrã 01 - escolher quem vai usar a app. */
+/** Ecrã 01 ("Nova sessão") - quem vai usar a app: eu tomo / cuido de alguém / demonstração. */
 public class InicioActivity extends AppCompatActivity {
 
     public static final String EXTRA_PERFIL = "perfil";
@@ -29,6 +32,20 @@ public class InicioActivity extends AppCompatActivity {
             prefs.setPerfil(PrefsHelper.PERFIL_CUIDADOR);
             abrirDados(PrefsHelper.PERFIL_CUIDADOR);
         });
+
+        findViewById(R.id.btnDemo).setOnClickListener(v -> abrirDemonstracao());
+    }
+
+    /** Modo de demonstração (docente / testes): abre o perfil "Maria (demonstração)" e o Painel de teste. */
+    private void abrirDemonstracao() {
+        Perfil demo = new Perfil();
+        demo.id = "demo";
+        demo.nome = "Maria (demonstração)";
+        demo.tipo = PrefsHelper.PERFIL_TOMA;
+        demo.cuidadorNome = "Ana (filha)";
+        FirestoreRepository.get().criarPerfil(demo);
+        new PrefsHelper(this).ativarPerfil(demo);
+        startActivity(new Intent(this, TesteActivity.class));
     }
 
     private void abrirDados(String perfil) {

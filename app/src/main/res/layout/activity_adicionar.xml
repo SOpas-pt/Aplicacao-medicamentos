@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ecrãs 08, 09 e 10: adicionar medicamento em 3 passos (só se mostra um de cada vez) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnVoltar"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:text="‹ Voltar"
+            android:textAllCaps="false"
+            android:textSize="19sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvPasso"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Passo 1 de 3"
+            android:textColor="#4A4D55"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- PASSO 1 (ecrã 08): qual é o medicamento -->
+            <LinearLayout
+                android:id="@+id/passo1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Qual é o medicamento?"
+                    android:textColor="#17181C"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etNome"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="16dp"
+                    android:hint="Nome, ex.: Benuron"
+                    android:inputType="textCapWords"
+                    android:textSize="22sp" />
+
+                <EditText
+                    android:id="@+id/etDosagem"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="Dosagem, ex.: 400 mg (opcional)"
+                    android:inputType="text"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="O que é?"
+                    android:textColor="#17181C"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgFormato"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checkedButton="@+id/rbComprimido">
+
+                    <RadioButton android:id="@+id/rbComprimido" android:layout_width="match_parent" android:layout_height="56dp" android:text="Comprimido" android:textSize="21sp" />
+                    <RadioButton android:id="@+id/rbCapsula" android:layout_width="match_parent" android:layout_height="56dp" android:text="Cápsula" android:textSize="21sp" />
+                    <RadioButton android:id="@+id/rbGotas" android:layout_width="match_parent" android:layout_height="56dp" android:text="Gotas" android:textSize="21sp" />
+                    <RadioButton android:id="@+id/rbXarope" android:layout_width="match_parent" android:layout_height="56dp" android:text="Xarope (ml)" android:textSize="21sp" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <!-- PASSO 2 (ecrã 09): quanto e quando -->
+            <LinearLayout
+                android:id="@+id/passo2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Quanto toma de cada vez?"
+                    android:textColor="#17181C"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgQuantidade"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:checkedButton="@+id/rbUm"
+                    android:orientation="horizontal">
+
+                    <RadioButton android:id="@+id/rbMeio" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:text="½" android:textSize="24sp" />
+                    <RadioButton android:id="@+id/rbUm" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:text="1" android:textSize="24sp" />
+                    <RadioButton android:id="@+id/rbDois" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:text="2" android:textSize="24sp" />
+                    <RadioButton android:id="@+id/rbOutra" android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="64dp" android:text="Outro" android:textSize="20sp" />
+                </RadioGroup>
+
+                <EditText
+                    android:id="@+id/etOutraQtd"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:hint="Quantidade, ex.: 4 (gotas) ou 5 (ml)"
+                    android:inputType="numberDecimal"
+                    android:textSize="20sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="Quando deve tomar?"
+                    android:textColor="#17181C"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgInstrucao"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checkedButton="@+id/rbDepoisComer">
+
+                    <RadioButton android:id="@+id/rbDepoisComer" android:layout_width="match_parent" android:layout_height="56dp" android:text="Depois de comer" android:textSize="21sp" />
+                    <RadioButton android:id="@+id/rbJejum" android:layout_width="match_parent" android:layout_height="56dp" android:text="Em jejum" android:textSize="21sp" />
+                    <RadioButton android:id="@+id/rbTantoFaz" android:layout_width="match_parent" android:layout_height="56dp" android:text="Tanto faz" android:textSize="21sp" />
+                </RadioGroup>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="Quantos tem em casa?"
+                    android:textColor="#17181C"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etStock"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:hint="Ex.: 20 (comprimidos na caixa)"
+                    android:inputType="numberDecimal"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <!-- PASSO 3 (ecrã 10): a que horas -->
+            <LinearLayout
+                android:id="@+id/passo3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="A que horas toma?"
+                    android:textColor="#17181C"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Pode escolher mais do que uma."
+                    android:textColor="#4A4D55"
+                    android:textSize="18sp" />
+
+                <CheckBox android:id="@+id/cbManha" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="8dp" android:text="De manhã — 08:00" android:textSize="21sp" />
+                <CheckBox android:id="@+id/cbAlmoco" android:layout_width="match_parent" android:layout_height="60dp" android:text="Ao almoço — 13:00" android:textSize="21sp" />
+                <CheckBox android:id="@+id/cbJantar" android:layout_width="match_parent" android:layout_height="60dp" android:text="Ao jantar — 20:00" android:textSize="21sp" />
+                <CheckBox android:id="@+id/cbDeitar" android:layout_width="match_parent" android:layout_height="60dp" android:text="Ao deitar — 22:00" android:textSize="21sp" />
+
+                <Button
+                    android:id="@+id/btnOutraHora"
+                    style="@style/Botao.Contorno"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="+ Outra hora" />
+
+                <TextView
+                    android:id="@+id/tvResumo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="#F1F2F4"
+                    android:padding="14dp"
+                    android:text="Escolha pelo menos uma hora."
+                    android:textColor="#17181C"
+                    android:textSize="19sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <Button
+        android:id="@+id/btnSeguinte"
+        style="@style/Botao.Verde"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Continuar" />
+</LinearLayout>

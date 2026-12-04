@@ -23,14 +23,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import pt.ubi.pdm.lembrete.App;
+
 /**
  * Repositório REAL (Pessoa A): tudo o que a app guarda vai para o Cloud Firestore.
- * Tem exatamente os mesmos métodos da versão de teste das partes B e C, por isso o código delas
- * (Dados, MainActivity, HistoricoActivity, ComprasActivity, MaisActivity, TesteActivity) não muda.
+ * Tem os mesmos métodos da versão de teste das partes B e C.
  *
- *   users/{uid}                              perfil (ecrãs 01-04)
- *   users/{uid}/medicamentos/{medId}         Medicamento
- *   users/{uid}/tomas/{medId_yyyyMMddHHmm}   Toma
+ *   users/{uid}/perfis/{perfilId}            Perfil (ecrã "Quem está a utilizar?" e ecrãs 01-04)
+ *   users/{uid}/medicamentos/{medId}         Medicamento (com perfilId)
+ *   users/{uid}/tomas/{medId_yyyyMMddHHmm}   Toma (com perfilId)
+ *
+ * Vários perfis no mesmo telemóvel: os ecrãs mostram só os dados do perfil aberto
+ * (obterMedicamentos, ouvirTomasDoDia, obterTomasEntre...), mas os alarmes tocam para todos
+ * (a parte B usa obterTodosMedicamentos; confirmar/marcar uma toma funciona pelo id, seja de que perfil for).
  *
  * - Login anónimo: o uid identifica o telemóvel; nenhum dado pessoal é pedido.
  * - Sem internet o Firestore guarda numa cópia local e envia quando houver rede.
@@ -109,20 +114,70 @@ public final class FirestoreRepository {
         return db.collection("users").document(uid).collection("tomas");
     }
 
+    private CollectionReference perfis(String uid) {
+        return db.collection("users").document(uid).collection("perfis");
+    }
+
+    private static PrefsHelper prefs() {
+        return new PrefsHelper(App.contexto());
+    }
+
+    /** Id do perfil aberto ("" se nenhum). */
+    private static String perfilAtivo() {
+        return prefs().getPerfilAtivo();
+    }
+
+    /** Um dado sem perfilId (antigo) conta como sendo do perfil aberto. */
+    private static boolean doPerfil(String perfilIdDoDado, String perfil) {
+        return perfilIdDoDado == null || perfilIdDoDado.isEmpty() || perfilIdDoDado.equals(perfil);
+    }
+
     // ==================================================================
-    // Perfil (ecrãs 01-04): cópia do que fica nas SharedPreferences
+    // Perfis ("Quem está a utilizar?", ecrãs 01-04)
     // ==================================================================
 
-    public void guardarPerfil(String nome, String perfil, String cuidadorNome, String cuidadorTelefone) {
+    /** Nova sessão (ecrã 02/03): grava o perfil e devolve-o logo com id. */
+    public Perfil criarPerfil(Perfil p) {
+        if (p.id == null || p.id.isEmpty()) p.id = novoId();
+        if (p.criadoEm == 0) p.criadoEm = System.currentTimeMillis();
+        prefs().guardarCopia(p);
+        comUid(uid -> perfis(uid).document(p.id).set(p)
+                .addOnFailureListener(e -> Log.e(TAG, "criarPerfil", e)), null);
+        return p;
+    }
+
+    /** Ecrã 07: o contacto do cuidador do perfil aberto mudou. */
+    public void atualizarCuidadorDoPerfilAtivo(String cuidadorNome, String cuidadorTelefone) {
+        String id = perfilAtivo();
+        if (id.isEmpty()) return;
         comUid(uid -> {
-            Map<String, Object> dados = new HashMap<>();
-            dados.put("nome", nome);
-            dados.put("perfil", perfil);
-            dados.put("cuidadorNome", cuidadorNome);
-            dados.put("cuidadorTelefone", cuidadorTelefone);
-            db.collection("users").document(uid).set(dados, SetOptions.merge())
-                    .addOnFailureListener(e -> Log.e(TAG, "guardarPerfil", e));
+            Map<String, Object> upd = new HashMap<>();
+            upd.put("cuidadorNome", cuidadorNome);
+            upd.put("cuidadorTelefone", cuidadorTelefone);
+            perfis(uid).document(id).set(upd, SetOptions.merge());
         }, null);
+    }
+
+    /** Todos os perfis deste telemóvel, do mais antigo para o mais recente. Responde sempre. */
+    public void obterPerfis(Callback<List<Perfil>> depois) {
+        comUid(uid -> perfis(uid).get()
+                        .addOnSuccessListener(snap -> {
+                            List<Perfil> lista = new ArrayList<>();
+                            for (DocumentSnapshot d : snap.getDocuments()) {
+                                Perfil p = d.toObject(Perfil.class);
+                                if (p == null) continue;
+                                if (p.id == null) p.id = d.getId();
+                                prefs().guardarCopia(p);
+                                lista.add(p);
+                            }
+                            Collections.sort(lista, (x, y) -> Long.compare(x.criadoEm, y.criadoEm));
+                            depois.aoTerminar(lista);
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterPerfis", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
     }
 
     // ==================================================================
@@ -135,6 +190,8 @@ public final class FirestoreRepository {
      */
     public void adicionarMedicamento(Medicamento m, Callback<String> depois) {
         if (m.id == null || m.id.isEmpty()) m.id = novoId();
+        if (m.perfilId == null || m.perfilId.isEmpty()) m.perfilId = perfilAtivo();
+        prefs().lembrarPerfilDoMedicamento(m.id, m.perfilId);
         comUid(uid -> medicamentos(uid).document(m.id).set(m)
                 .addOnFailureListener(e -> Log.e(TAG, "adicionarMedicamento", e)), null);
         if (depois != null) depois.aoTerminar(m.id);
@@ -151,10 +208,11 @@ public final class FirestoreRepository {
         comUid(uid -> medicamentos(uid).document(medId).update("ativo", ativo), null);
     }
 
-    /** Responde sempre (lista vazia se falhar), para quem espera não ficar pendurado. */
+    /** Os medicamentos do PERFIL ABERTO (ecrãs). Responde sempre (lista vazia se falhar). */
     public void obterMedicamentos(Callback<List<Medicamento>> depois) {
+        String perfil = perfilAtivo();
         comUid(uid -> medicamentos(uid).get()
-                        .addOnSuccessListener(snap -> depois.aoTerminar(paraMedicamentos(snap)))
+                        .addOnSuccessListener(snap -> depois.aoTerminar(paraMedicamentos(snap, perfil)))
                         .addOnFailureListener(e -> {
                             Log.e(TAG, "obterMedicamentos", e);
                             depois.aoTerminar(new ArrayList<>());
@@ -162,13 +220,29 @@ public final class FirestoreRepository {
                 () -> depois.aoTerminar(new ArrayList<>()));
     }
 
+    /** Os medicamentos de TODOS os perfis (parte B: reagendar os alarmes de toda a gente). */
+    public void obterTodosMedicamentos(Callback<List<Medicamento>> depois) {
+        comUid(uid -> medicamentos(uid).get()
+                        .addOnSuccessListener(snap -> {
+                            List<Medicamento> lista = paraMedicamentos(snap, null);
+                            for (Medicamento m : lista) prefs().lembrarPerfilDoMedicamento(m.id, m.perfilId);
+                            depois.aoTerminar(lista);
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterTodosMedicamentos", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
+    }
+
     public Registo ouvirMedicamentos(Callback<List<Medicamento>> ouvinte) {
+        String perfil = perfilAtivo();
         RegistoFirestore r = new RegistoFirestore();
         comUid(uid -> {
             if (r.removido) return;
             r.registo = medicamentos(uid).addSnapshotListener((snap, e) -> {
                 if (e != null) { Log.e(TAG, "ouvirMedicamentos", e); return; }
-                if (snap != null) ouvinte.aoTerminar(paraMedicamentos(snap));
+                if (snap != null) ouvinte.aoTerminar(paraMedicamentos(snap, perfil));
             });
         }, null);
         return r;
@@ -201,8 +275,14 @@ public final class FirestoreRepository {
             DocumentReference ref = tomas(uid).document(t.id);
             ref.get().addOnCompleteListener(tarefa -> {
                 if (tarefa.isSuccessful() && tarefa.getResult().exists()) return;
-                // não existe (ou sem rede e sem cópia local): grava
-                ref.set(t).addOnFailureListener(e -> Log.e(TAG, "criarToma", e));
+                // não existe (ou sem rede e sem cópia local): grava, com o perfil do dono do medicamento
+                medicamentos(uid).document(t.medicamentoId).get().addOnCompleteListener(mt -> {
+                    if (t.perfilId == null || t.perfilId.isEmpty()) {
+                        String dono = mt.isSuccessful() ? mt.getResult().getString("perfilId") : null;
+                        t.perfilId = dono != null ? dono : perfilAtivo();
+                    }
+                    ref.set(t).addOnFailureListener(e -> Log.e(TAG, "criarToma", e));
+                });
             });
         }, null);
     }
@@ -276,6 +356,7 @@ public final class FirestoreRepository {
     public Registo ouvirTomasDoDia(Callback<List<Toma>> ouvinte) {
         long inicio = inicioDoDia(0);
         long fim = inicioDoDia(1);
+        String perfil = perfilAtivo();
         RegistoFirestore r = new RegistoFirestore();
         comUid(uid -> {
             if (r.removido) return;
@@ -284,7 +365,7 @@ public final class FirestoreRepository {
                     .whereLessThan("horaPrevista", fim)
                     .addSnapshotListener((snap, e) -> {
                         if (e != null) { Log.e(TAG, "ouvirTomasDoDia", e); return; }
-                        if (snap != null) ouvinte.aoTerminar(paraTomas(snap));
+                        if (snap != null) ouvinte.aoTerminar(paraTomas(snap, perfil));
                     });
         }, null);
         return r;
@@ -292,11 +373,12 @@ public final class FirestoreRepository {
 
     /** Tomas com horaPrevista em [inicio, fim[, por ordem de hora. Responde sempre. */
     public void obterTomasEntre(long inicio, long fim, Callback<List<Toma>> depois) {
+        String perfil = perfilAtivo();
         comUid(uid -> tomas(uid)
                         .whereGreaterThanOrEqualTo("horaPrevista", inicio)
                         .whereLessThan("horaPrevista", fim)
                         .get()
-                        .addOnSuccessListener(snap -> depois.aoTerminar(paraTomas(snap)))
+                        .addOnSuccessListener(snap -> depois.aoTerminar(paraTomas(snap, perfil)))
                         .addOnFailureListener(e -> {
                             Log.e(TAG, "obterTomasEntre", e);
                             depois.aoTerminar(new ArrayList<>());
@@ -308,17 +390,19 @@ public final class FirestoreRepository {
     // Dados de exemplo (Painel de teste / avaliação pelo docente)
     // ==================================================================
 
-    /** Apaga todos os medicamentos e tomas deste utilizador. */
+    /** Apaga os medicamentos e as tomas do PERFIL ABERTO (os outros perfis ficam). */
     public void apagarTudo() {
-        comUid(uid -> apagarColecoes(uid, null), null);
+        String perfil = perfilAtivo();
+        comUid(uid -> apagarDoPerfil(uid, perfil, null), null);
     }
 
     /**
-     * Apaga tudo e cria 4 medicamentos fictícios + 7 dias de tomas passadas
+     * Apaga os dados do perfil aberto e cria 4 medicamentos fictícios + 7 dias de tomas passadas
      * (com um esquecimento e um atraso). Devolve logo os medicamentos (já com id),
      * para quem chama poder marcar os alarmes.
      */
     public List<Medicamento> carregarExemplo() {
+        String perfil = perfilAtivo();
         List<Medicamento> lista = new ArrayList<>();
         lista.add(exemplo("Benuron", "400 mg", "comprimido", 1, "depois de comer", 11, "06:00", "14:00", "22:00"));
         lista.add(exemplo("Metformina", "500 mg", "comprimido", 1, "à refeição", 4, "09:00", "21:00"));
@@ -329,17 +413,22 @@ public final class FirestoreRepository {
         long agora = System.currentTimeMillis();
         int n = 0;
         for (Medicamento m : lista) {
+            m.id = m.id + "_" + perfil;   // ids diferentes em cada perfil
+            m.perfilId = perfil;
+            prefs().lembrarPerfilDoMedicamento(m.id, perfil);
             for (String horario : m.horarios) {
                 for (int dias = 6; dias >= 0; dias--) {
                     long hora = horaDoDia(horario, -dias);
                     if (hora >= agora) continue;   // o futuro é o AlarmScheduler que marca
-                    passadas.add(tomaDoPassado(m, hora, ++n));
+                    Toma t = tomaDoPassado(m, hora, ++n);
+                    t.perfilId = perfil;
+                    passadas.add(t);
                 }
             }
         }
 
         // primeiro apaga, só depois escreve (senão o apagar podia levar os novos)
-        comUid(uid -> apagarColecoes(uid, () -> {
+        comUid(uid -> apagarDoPerfil(uid, perfil, () -> {
             WriteBatch lote = db.batch();
             for (Medicamento m : lista) lote.set(medicamentos(uid).document(m.id), m);
             for (Toma t : passadas) lote.set(tomas(uid).document(t.id), t);
@@ -348,12 +437,16 @@ public final class FirestoreRepository {
         return lista;
     }
 
-    private void apagarColecoes(String uid, Runnable depois) {
+    private void apagarDoPerfil(String uid, String perfil, Runnable depois) {
         medicamentos(uid).get().addOnCompleteListener(tm ->
                 tomas(uid).get().addOnCompleteListener(tt -> {
                     List<DocumentReference> refs = new ArrayList<>();
-                    if (tm.isSuccessful()) for (DocumentSnapshot d : tm.getResult()) refs.add(d.getReference());
-                    if (tt.isSuccessful()) for (DocumentSnapshot d : tt.getResult()) refs.add(d.getReference());
+                    if (tm.isSuccessful()) for (DocumentSnapshot d : tm.getResult()) {
+                        if (doPerfil(d.getString("perfilId"), perfil)) refs.add(d.getReference());
+                    }
+                    if (tt.isSuccessful()) for (DocumentSnapshot d : tt.getResult()) {
+                        if (doPerfil(d.getString("perfilId"), perfil)) refs.add(d.getReference());
+                    }
                     // um lote do Firestore aceita no máximo 500 operações
                     for (int i = 0; i < refs.size(); i += 450) {
                         WriteBatch lote = db.batch();
@@ -430,11 +523,13 @@ public final class FirestoreRepository {
         return valor == null ? seNulo : valor;
     }
 
-    private static List<Medicamento> paraMedicamentos(QuerySnapshot snap) {
+    /** perfil = null: todos os perfis. */
+    private static List<Medicamento> paraMedicamentos(QuerySnapshot snap, String perfil) {
         List<Medicamento> lista = new ArrayList<>();
         for (DocumentSnapshot d : snap.getDocuments()) {
             Medicamento m = d.toObject(Medicamento.class);
             if (m == null) continue;
+            if (perfil != null && !doPerfil(m.perfilId, perfil)) continue;
             if (m.id == null) m.id = d.getId();
             lista.add(m);
         }
@@ -442,11 +537,12 @@ public final class FirestoreRepository {
         return lista;
     }
 
-    private static List<Toma> paraTomas(QuerySnapshot snap) {
+    private static List<Toma> paraTomas(QuerySnapshot snap, String perfil) {
         List<Toma> lista = new ArrayList<>();
         for (DocumentSnapshot d : snap.getDocuments()) {
             Toma t = d.toObject(Toma.class);
             if (t == null) continue;
+            if (perfil != null && !doPerfil(t.perfilId, perfil)) continue;
             if (t.id == null) t.id = d.getId();
             lista.add(t);
         }

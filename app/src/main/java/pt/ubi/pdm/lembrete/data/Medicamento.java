@@ -9,6 +9,7 @@ import java.util.List;
  */
 public class Medicamento {
     public String id;
+    public String perfilId;          // a quem pertence (ecrã "Quem está a utilizar?")
     public String nome;              // "Benuron"
     public String dosagem;           // "400 mg"
     public String formato;           // "comprimido"

@@ -16,10 +16,12 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import pt.ubi.pdm.lembrete.R;
 import pt.ubi.pdm.lembrete.data.FirestoreRepository;
+import pt.ubi.pdm.lembrete.data.Perfil;
 import pt.ubi.pdm.lembrete.data.PrefsHelper;
 
 /**
- * Ecrãs 02 e 03 - a mesma Activity; só os textos mudam conforme o perfil.
+ * Ecrãs 02 e 03 ("Nova sessão") - a mesma Activity; só os textos mudam conforme o perfil.
+ * No fim cria um Perfil novo e abre-o.
  *  TOMA:     nome de quem toma + pessoa de confiança (opcional)
  *  CUIDADOR: para quem são os medicamentos + dados do cuidador (obrigatório)
  */
@@ -27,6 +29,7 @@ public class DadosActivity extends AppCompatActivity {
 
     private EditText etNome, etCuidadorNome, etTelefone;
     private PrefsHelper prefs;
+    private boolean cuidador;
 
     // Escolher um contacto: o Android dá acesso só a esse contacto (não precisa de READ_CONTACTS)
     private final ActivityResultLauncher<Intent> escolherContacto =
@@ -42,7 +45,7 @@ public class DadosActivity extends AppCompatActivity {
         setContentView(R.layout.activity_dados);
 
         prefs = new PrefsHelper(this);
-        boolean cuidador = PrefsHelper.PERFIL_CUIDADOR.equals(
+        cuidador = PrefsHelper.PERFIL_CUIDADOR.equals(
                 getIntent().getStringExtra(InicioActivity.EXTRA_PERFIL));
 
         etNome = findViewById(R.id.etNome);
@@ -97,12 +100,16 @@ public class DadosActivity extends AppCompatActivity {
             return;
         }
 
-        prefs.setNome(nome);
-        if (comContacto) prefs.setCuidador(cNome, tel);
-
-        // cópia do perfil no Firestore (os dados ficam também no telemóvel, em SharedPreferences)
-        FirestoreRepository.get().guardarPerfil(nome, prefs.getPerfil(),
-                prefs.getCuidadorNome(), prefs.getCuidadorTelefone());
+        // nova sessão: cria o perfil (Firestore) e abre-o (SharedPreferences, que as partes B e C leem)
+        Perfil p = new Perfil();
+        p.nome = nome;
+        p.tipo = cuidador ? PrefsHelper.PERFIL_CUIDADOR : PrefsHelper.PERFIL_TOMA;
+        if (comContacto) {
+            p.cuidadorNome = cNome;
+            p.cuidadorTelefone = tel;
+        }
+        FirestoreRepository.get().criarPerfil(p);
+        prefs.ativarPerfil(p);
 
         Toast.makeText(this, "Dados guardados", Toast.LENGTH_SHORT).show();
         startActivity(new Intent(this, PermissoesActivity.class));

@@ -25,6 +25,8 @@ import pt.ubi.pdm.lembrete.data.FirestoreRepository;
 import pt.ubi.pdm.lembrete.data.Medicamento;
 import pt.ubi.pdm.lembrete.databinding.ActivityTesteBinding;
 import pt.ubi.pdm.lembrete.ui.hoje.MainActivity;
+import pt.ubi.pdm.lembrete.data.Perfil;
+import pt.ubi.pdm.lembrete.data.PrefsHelper;
 
 /**
  * Painel só para testar (não vai para o projeto do grupo): cria medicamentos de teste, marca os alarmes

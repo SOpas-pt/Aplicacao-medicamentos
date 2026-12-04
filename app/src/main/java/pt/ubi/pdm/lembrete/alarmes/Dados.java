@@ -54,6 +54,6 @@ public final class Dados {
     }
 
     static void obterMedicamentos(Context ctx, Consumer<List<Medicamento>> callback) {
-        repo().obterMedicamentos(callback::accept);
+        repo().obterTodosMedicamentos(callback::accept);   // alarmes de todos os perfis
     }
 }
