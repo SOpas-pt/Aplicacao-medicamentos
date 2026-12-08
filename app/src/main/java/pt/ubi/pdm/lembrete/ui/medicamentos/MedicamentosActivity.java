@@ -111,7 +111,7 @@ public class MedicamentosActivity extends AppCompatActivity {
                     : ItemMedicamentoBinding.bind(reaproveitada);
             Medicamento m = getItem(posicao);
 
-            item.txtNome.setText((m.nome + " " + (m.dosagem == null ? "" : m.dosagem)).trim());
+            item.txtNome.setText(Texto.nome(m));
             item.txtDose.setText(Texto.dose(m));
             item.txtHoras.setText(m.horarios.isEmpty() ? "Sem horas marcadas" : String.join("  ·  ", m.horarios));
 

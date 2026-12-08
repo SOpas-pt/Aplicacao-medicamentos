@@ -26,6 +26,7 @@ import pt.ubi.pdm.lembrete.databinding.ComprasCabecalhoBinding;
 import pt.ubi.pdm.lembrete.databinding.ComprasRodapeBinding;
 import pt.ubi.pdm.lembrete.databinding.ItemCompraBinding;
 import pt.ubi.pdm.lembrete.util.Letra;
+import pt.ubi.pdm.lembrete.util.Texto;
 
 /** Ecrã 16: Compras. Os medicamentos que estão a acabar e a lista para enviar por WhatsApp ou SMS. */
 public class ComprasActivity extends AppCompatActivity {
@@ -97,7 +98,7 @@ public class ComprasActivity extends AppCompatActivity {
     private String texto() {
         StringBuilder lista = new StringBuilder(getString(R.string.compras_lista_titulo));
         for (Medicamento m : aAcabar) {
-            lista.append("\n- ").append((m.nome + " " + m.dosagem).trim())
+            lista.append("\n- ").append(Texto.nome(m))
                     .append(" (restam ").append(new DecimalFormat("0.##").format(m.stock)).append(")");
         }
         return lista.toString();
@@ -138,7 +139,7 @@ public class ComprasActivity extends AppCompatActivity {
             Medicamento m = getItem(posicao);
             double dias = Stock.diasRestantes(m);
             String stock = new DecimalFormat("0.##").format(m.stock);
-            item.txtNome.setText((m.nome + " " + m.dosagem).trim());
+            item.txtNome.setText(Texto.nome(m));
             item.txtRestam.setText(dias < 1 ? getContext().getString(R.string.compras_restam_pouco, stock)
                     : getContext().getString(R.string.compras_restam, stock, Math.round(dias)));
             return item.getRoot();

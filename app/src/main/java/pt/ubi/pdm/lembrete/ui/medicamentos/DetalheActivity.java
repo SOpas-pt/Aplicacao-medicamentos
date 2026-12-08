@@ -89,7 +89,7 @@ public class DetalheActivity extends AppCompatActivity {
     }
 
     private void mostrar() {
-        ecra.txtNome.setText((med.nome + " " + (med.dosagem == null ? "" : med.dosagem)).trim());
+        ecra.txtNome.setText(Texto.nome(med));
         ecra.txtDose.setText(Texto.dose(med));
         ecra.txtHoras.setText(med.horarios.isEmpty() ? "Sem horas marcadas" : String.join("  ·  ", med.horarios));
 

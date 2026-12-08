@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import pt.ubi.pdm.lembrete.App;
+import pt.ubi.pdm.lembrete.util.Texto;
 
 /**
  * Repositório REAL (Pessoa A): tudo o que a app guarda vai para o Cloud Firestore.
@@ -203,9 +204,16 @@ public final class FirestoreRepository {
                 .addOnFailureListener(e -> Log.e(TAG, "atualizarMedicamento", e)), null);
     }
 
-    /** Ecrã 11: pausar (false) ou retomar (true) os lembretes. */
+    /**
+     * Ecrã 11: pausar (false) ou retomar (true) os lembretes.
+     * Ao pausar, as tomas AGENDADAS que ainda não chegaram saem do ecrã Hoje (são apagadas);
+     * ao retomar, o AlarmScheduler volta a criar a próxima.
+     */
     public void definirAtivo(String medId, boolean ativo) {
-        comUid(uid -> medicamentos(uid).document(medId).update("ativo", ativo), null);
+        comUid(uid -> {
+            medicamentos(uid).document(medId).update("ativo", ativo);
+            if (!ativo) apagarTomasFuturas(uid, medId);
+        }, null);
     }
 
     /** Os medicamentos do PERFIL ABERTO (ecrãs). Responde sempre (lista vazia se falhar). */
@@ -260,9 +268,36 @@ public final class FirestoreRepository {
         }, null);
     }
 
-    /** Quem chama deve também cancelar os alarmes (AlarmScheduler.cancelarMedicamento). */
+    /**
+     * Quem chama deve também cancelar os alarmes (AlarmScheduler.cancelarMedicamento).
+     * O histórico (tomas passadas) fica; as tomas AGENDADAS futuras são apagadas,
+     * senão continuavam a aparecer no ecrã Hoje.
+     */
     public void apagarMedicamento(String medId) {
-        comUid(uid -> medicamentos(uid).document(medId).delete(), null);
+        comUid(uid -> {
+            medicamentos(uid).document(medId).delete();
+            apagarTomasFuturas(uid, medId);
+        }, null);
+    }
+
+    /** Apaga as tomas deste medicamento ainda AGENDADAS e com hora no futuro. */
+    private void apagarTomasFuturas(String uid, String medId) {
+        long agora = System.currentTimeMillis();
+        // filtro só por um campo: não precisa de índice composto no Firestore
+        tomas(uid).whereEqualTo("medicamentoId", medId).get()
+                .addOnSuccessListener(snap -> {
+                    WriteBatch lote = db.batch();
+                    int n = 0;
+                    for (DocumentSnapshot d : snap.getDocuments()) {
+                        Long hora = d.getLong("horaPrevista");
+                        if (Toma.AGENDADA.equals(d.getString("estado")) && hora != null && hora > agora) {
+                            lote.delete(d.getReference());
+                            n++;
+                        }
+                    }
+                    if (n > 0) lote.commit().addOnFailureListener(e -> Log.e(TAG, "apagarTomasFuturas", e));
+                })
+                .addOnFailureListener(e -> Log.e(TAG, "apagarTomasFuturas", e));
     }
 
     // ==================================================================
@@ -474,7 +509,7 @@ public final class FirestoreRepository {
     }
 
     private static Toma tomaDoPassado(Medicamento m, long hora, int n) {
-        Toma t = new Toma(idDaToma(m.id, hora), m.id, (m.nome + " " + m.dosagem).trim(), hora, Toma.TOMADA);
+        Toma t = new Toma(idDaToma(m.id, hora), m.id, Texto.nome(m), hora, Toma.TOMADA);
         if (n % 11 == 4) {
             t.estado = Toma.ESQUECIDA;
         } else {
