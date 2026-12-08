@@ -9,9 +9,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 
-import java.text.DecimalFormat;
-
 import pt.ubi.pdm.lembrete.data.Medicamento;
+import pt.ubi.pdm.lembrete.util.Texto;
 
 /**
  * Marca e cancela os alarmes.
@@ -41,9 +40,9 @@ public final class AlarmScheduler {
 
         // guarda os horários para os poder cancelar mais tarde
         prefs(ctx).edit().putString("horarios_" + m.id, String.join(",", m.horarios)).apply();
-        String nome = (m.nome + " " + m.dosagem).trim();
+        String nome = Texto.nome(m);
         for (String horario : m.horarios) {
-            marcarProxima(ctx, m.id, nome, descricaoDose(m), horario, System.currentTimeMillis());
+            marcarProxima(ctx, m.id, nome, Texto.dose(m), horario, System.currentTimeMillis());
         }
     }
 
@@ -199,14 +198,6 @@ public final class AlarmScheduler {
         // o URI distingue os PendingIntent entre si: sem ele, um aviso substituía o outro
         return new Intent(ctx, AlarmReceiver.class)
                 .setData(Uri.parse("lembrete://aviso/" + Uri.encode(tomaId) + "/" + chave));
-    }
-
-    /** Ex.: "1 comprimido, depois de comer". */
-    private static String descricaoDose(Medicamento m) {
-        // shortcut: plural só com "s"; rever se houver formatos como "gotas" ou "xarope"
-        String dose = new DecimalFormat("0.##").format(m.quantidadePorToma) + " " + m.formato
-                + (m.quantidadePorToma > 1 ? "s" : "");
-        return m.instrucao == null || m.instrucao.isEmpty() ? dose : dose + ", " + m.instrucao;
     }
 
     private static SharedPreferences prefs(Context ctx) {
