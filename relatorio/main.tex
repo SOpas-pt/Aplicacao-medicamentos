@@ -162,7 +162,7 @@
 Aplicação   & Lembrete de Medicamentos (Android, Java, API 29 ou superior) \\
 Elementos   & \alunoA{} (\num{} \numA), \alunoB{} (\num{} \numB), \alunoC{} (\num{} \numC) \\
 Repositório & \url{\repositorio} \\
-Versão      & etiqueta \cod{\versao} no GitHub (ramo \cod{integracao}) \\
+Versão      & \cod{\versao} (\cod{versionName}), último commit do ramo \cod{integracao} \\
 \end{tabularx}
 
 \vspace{0.6em}
@@ -614,9 +614,12 @@ Usámos três níveis de teste:
   \item \textbf{Painel de teste} dentro da aplicação, que carrega 4 medicamentos e 7 dias de
         histórico e marca tomas para daqui a 2 ou 21 minutos, para ver toda a cadeia de avisos sem
         esperar.
-  \item \textbf{Testes manuais} no emulador (Android 17) e num telemóvel real
-        \confirmar{modelo e versão do Android}, com os casos normais e as situações-limite da tabela
-        seguinte.
+  \item \textbf{Testes manuais} no emulador do Android Studio (Android 17, API 37, ecrã
+        1080$\times$2400), com os casos normais e as situações-limite da tabela seguinte. Como o
+        grupo não tem nenhum telemóvel Android, e com o acordo do docente, todos os testes foram
+        feitos no emulador. Para os casos mais delicados usámos o \cod{adb}: bloqueio com PIN
+        (\cod{locksettings}), rede desligada (\cod{svc wifi/data disable}), reinício
+        (\cod{adb reboot}) e consulta dos alarmes marcados (\cod{dumpsys alarm}).
 \end{enumerate}
 
 \section{Casos de teste}
@@ -629,12 +632,12 @@ Usámos três níveis de teste:
 \midrule
 Adicionar medicamento, alarme toca, ``Já tomei'' & Toma \cod{TOMADA} no Firestore, stock desce, ecrã Hoje atualiza-se sozinho \\
 ``Já tomei'' na notificação e depois no ecrã Hoje & Stock desce só uma vez \\
-Sem resposta durante 45 minutos & Avisos de 5 em 5 min, toma \cod{ESQUECIDA} e SMS entregue ao sistema \confirmar{SMS recebido no telemóvel do cuidador?} \\
-``Mais tarde'' & Silêncio de 10 min; o SMS dos 45 min mantém-se \\
+Sem resposta durante 45 minutos & Avisos de 5 em 5 min, toma \cod{ESQUECIDA} e SMS enviado ao cuidador (registado nas mensagens enviadas do emulador; a receção não foi confirmada, por não haver um segundo aparelho) \\
+``Mais tarde'' (botão da notificação) & Os avisos dos 10 min seguintes são retirados, há um novo aviso 10 min depois e o SMS dos 45 min mantém-se (\cod{dumpsys alarm}) \\
 ``Enganei-me'' no ecrã 14 & Toma volta a \cod{ATRASADA}, stock reposto, avisos remarcados \\
-Telemóvel bloqueado à hora da toma & Ecrã 13 abre por cima do bloqueio \confirmar{telemóvel real} \\
-Telemóvel reiniciado & \cod{BootReceiver} volta a marcar os alarmes \confirmar{telemóvel real} \\
-Sem internet & Avisos e confirmações funcionam; dados enviados quando volta a rede \confirmar{telemóvel real} \\
+Ecrã bloqueado com PIN à hora da toma & O ecrã acende e o ecrã 13 abre por cima do bloqueio; ``Já tomei'' funciona sem desbloquear \\
+Reinício a meio de uma toma atrasada & \cod{BootReceiver} volta a marcar a toma seguinte e, depois da correção descrita abaixo, também os avisos e o SMS da toma em curso \\
+Sem internet & Alarme e ``Já tomei'' funcionam, Hoje e stock atualizam-se; ao voltar a rede os dados chegam ao Firestore (confirmado apagando a cache local e voltando a abrir a app) \\
 Sem permissão de alarmes exatos & Alarme aproximado, sem erro \\
 Apagar ou pausar um medicamento & Alarmes cancelados; toma futura sai do ecrã Hoje \\
 Mudança de hora (verão/inverno) & Próxima toma calculada corretamente (teste unitário) \\
@@ -651,11 +654,21 @@ Mudança de hora (verão/inverno) & Próxima toma calculada corretamente (teste 
   \item A aplicação não instalava em aparelhos sem rede móvel; a funcionalidade
         \cod{android.hardware.telephony} passou a ser opcional.
   \item Tomas de medicamentos apagados ou em pausa continuavam no ecrã Hoje; passaram a ser apagadas.
+  \item Depois de reiniciar, o \cod{BootReceiver} só marcava a próxima toma \emph{depois de agora}:
+        uma toma atrasada que estivesse a decorrer (por exemplo, reinício às 15:20 para a toma das
+        15:13) perdia os avisos de atraso e o SMS dos 45 minutos. No reinício, a procura passou a
+        começar 45 minutos antes; se a hora dessa toma já passou, marca-se logo também a seguinte,
+        porque era o alarme da hora que o fazia. Ao criar um medicamento mantém-se o comportamento
+        anterior, para não começar com avisos de atraso.
 \end{itemize}
 
 \section{Limitações}
-O envio de SMS e o comportamento com o ecrã bloqueado dependem do fabricante (algumas marcas
-limitam aplicações em segundo plano e podem atrasar alarmes). O PDF não foi verificado em todos os
+A aplicação só foi testada no emulador. O envio de SMS, os alarmes em repouso prolongado e o
+comportamento com o ecrã bloqueado podem variar num telemóvel real, sobretudo em marcas que limitam
+as aplicações em segundo plano. Com o ecrã ligado e desbloqueado, o Android mostra a notificação no
+topo do ecrã em vez do ecrã 13 inteiro, que é o comportamento normal de um \emph{full-screen intent}.
+Se o telemóvel reiniciar depois de ``Mais tarde'', o adiamento perde-se e os avisos voltam ao ritmo
+normal de 5 em 5 minutos. O PDF não foi verificado em todos os
 leitores. A aplicação não sincroniza com o telemóvel do cuidador: este só é avisado por SMS.
 
 % =====================================================================
@@ -665,7 +678,7 @@ leitores. A aplicação não sincroniza com o telemóvel do cuidador: este só �
 \section{Objetivos cumpridos}
 Os objetivos definidos foram cumpridos: a aplicação regista medicamentos na \emph{cloud}, avisa antes
 e à hora de cada toma, insiste quando não há confirmação, avisa o cuidador por SMS e mostra o
-histórico, o score e o stock. Funciona sem internet, com o telemóvel bloqueado e depois de
+histórico, o score e o stock. Nos testes no emulador, funcionou sem internet, com o ecrã bloqueado e depois de
 reiniciar. Dos extras previstos, fizemos o relatório em PDF e acrescentámos vários perfis no mesmo
 telemóvel; ficaram de fora a leitura por voz e a fotografia da caixa.
 
