@@ -19,6 +19,8 @@
     <!-- .App: faz o login anónimo no Firebase logo ao arrancar -->
     <application
         android:name=".App"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:theme="@style/Theme.LembreteC">
 

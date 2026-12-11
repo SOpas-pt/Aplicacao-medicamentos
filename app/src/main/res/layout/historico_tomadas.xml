@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ecrã 15 (fundo da lista): os medicamentos tomados esta semana, agrupados por dia -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Medicamentos tomados"
+        android:textColor="#17181C"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/txtNenhumaTomada"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Ainda não tomou nenhum medicamento esta semana."
+        android:textColor="#4A4D55"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <!-- preenchida no código: um título por dia + uma linha por toma -->
+    <LinearLayout
+        android:id="@+id/listaTomadas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

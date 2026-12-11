@@ -52,14 +52,20 @@ public class DadosActivity extends AppCompatActivity {
         etCuidadorNome = findViewById(R.id.etCuidadorNome);
         etTelefone = findViewById(R.id.etTelefone);
 
+        findViewById(R.id.btnVoltar).setOnClickListener(v -> finish());
+
         if (cuidador) {
-            // Ecrã 03 - textos para quem cuida
+            // Ecrã 03 - textos para quem cuida (como no wireframe)
             findViewById(R.id.tvAvisoTelemovel).setVisibility(View.VISIBLE);
             ((TextView) findViewById(R.id.tvPergunta1)).setText("Para quem são os medicamentos?");
-            etNome.setHint("Nome, ex.: Maria");
-            ((TextView) findViewById(R.id.tvPergunta2)).setText("Os seus dados");
-            etCuidadorNome.setHint("O seu nome, ex.: Ana (filha)");
-            etTelefone.setHint("O seu telemóvel");
+            etNome.setHint("Ex.: Maria");
+            TextView pergunta2 = findViewById(R.id.tvPergunta2);
+            pergunta2.setText("Os seus dados");
+            pergunta2.setTextSize(22);
+            ((TextView) findViewById(R.id.tvExplicacao))
+                    .setText("Recebe um SMS se a toma não for confirmada em 45 minutos.");
+            ((TextView) findViewById(R.id.tvLabelCuidadorNome)).setText("O seu nome");
+            ((TextView) findViewById(R.id.tvLabelTelefone)).setText("O seu telemóvel");
             findViewById(R.id.btnContactos).setVisibility(View.GONE);
             findViewById(R.id.btnMaisTarde).setVisibility(View.GONE);   // o contacto é obrigatório
         }

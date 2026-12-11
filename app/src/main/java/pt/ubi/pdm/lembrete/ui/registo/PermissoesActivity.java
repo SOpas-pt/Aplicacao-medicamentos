@@ -37,7 +37,8 @@ public class PermissoesActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_permissoes);
-        NotificacaoHelper.criarCanal(this);   // canal das notificações da parte B
+        NotificacaoHelper.criarCanal(this);// canal das notificações da parte B
+        findViewById(R.id.btnVoltar).setOnClickListener(v -> finish());
 
         findViewById(R.id.btnPermitir).setOnClickListener(v -> {
             List<String> lista = new ArrayList<>();
