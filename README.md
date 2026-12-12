@@ -1,7 +1,27 @@
 # Lembrete de Medicamentos
 
 App Android (Java, API 29+) que lembra a hora de cada medicamento, regista as tomas e avisa um cuidador
-por SMS quando uma toma é esquecida. Mini-projeto coletivo de Programação de Dispositivos Móveis (UBI).
+por SMS quando uma toma é esquecida.
+
+**Mini-projeto coletivo de Programação de Dispositivos Móveis** · Universidade da Beira Interior, 2026/27
+Docente: Professor Doutor Paulo André Pais Fazendeiro
+
+### 📄 [Relatório (PDF)](relatorio/Relatorio_Lembrete_de_Medicamentos.pdf)
+
+| | |
+|---|---|
+| Relatório em PDF | [`relatorio/Relatorio_Lembrete_de_Medicamentos.pdf`](relatorio/Relatorio_Lembrete_de_Medicamentos.pdf) |
+| Fonte LaTeX | [`relatorio/main.tex`](relatorio/main.tex) · [projeto para o Overleaf](relatorio/relatorio_overleaf.zip) |
+| Wireframes | [`relatorio/figuras/wireframe_completo.png`](relatorio/figuras/wireframe_completo.png) |
+| Regras do Firestore | [`firestore.rules`](firestore.rules) |
+
+### Grupo
+
+| Aluno | Número | Parte |
+|---|---|---|
+| Gonçalo Marques | 52232 | A: dados, registo e medicamentos |
+| Tomás Leal | 53733 | B: alarmes, notificações e SMS |
+| José Rodrigues | 53590 | C: ecrã Hoje, histórico, PDF e compras |
 
 ## Funcionalidades
 
@@ -43,6 +63,7 @@ Testes unitários (`app/src/test`): `./gradlew testDebugUnitTest`.
 
 ## Limitações
 
-- O SMS e os alarmes com o ecrã bloqueado devem ser testados num telemóvel real com cartão SIM.
+- Testado só no emulador (Android 17, API 37), com o acordo do docente: o grupo não tem telemóvel Android.
+  O SMS, os alarmes com o ecrã bloqueado, o reinício e o modo sem internet foram testados no emulador.
 - Ficaram de fora: leitura por voz, foto da caixa, código de barras e painel remoto para o cuidador.
 - O `TesteActivity` ("Painel de teste") existe só para demonstração e avaliação.
