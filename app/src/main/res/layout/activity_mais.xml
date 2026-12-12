@@ -287,6 +287,15 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- PESSOA A: trocar de pessoa -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTrocarPerfil"
+                style="@style/Botao.Azul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Trocar de pessoa" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPainelTeste"
                 style="@style/Botao.Contorno"

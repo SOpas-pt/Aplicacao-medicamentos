@@ -1,33 +1,52 @@
 package pt.ubi.pdm.lembrete.data;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
+import android.util.Log;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.CollectionReference;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import pt.ubi.pdm.lembrete.App;
+import pt.ubi.pdm.lembrete.util.Texto;
 
 /**
- * PROVISÓRIA: versão de mentira do repositório da Pessoa A, para testar sem Firestore.
- * Guarda tudo no telemóvel (SharedPreferences) e avisa os ecrãs quando os dados mudam.
- * Tem os métodos do plano. No projeto do grupo apaga-se e usa-se o FirestoreRepository da Pessoa A
- * (ajustar só as chamadas que tiverem assinaturas diferentes).
+ * Repositório REAL (Pessoa A): tudo o que a app guarda vai para o Cloud Firestore.
+ * Tem os mesmos métodos da versão de teste das partes B e C.
+ *
+ *   users/{uid}/perfis/{perfilId}            Perfil (ecrã "Quem está a utilizar?" e ecrãs 01-04)
+ *   users/{uid}/medicamentos/{medId}         Medicamento (com perfilId)
+ *   users/{uid}/tomas/{medId_yyyyMMddHHmm}   Toma (com perfilId)
+ *
+ * Vários perfis no mesmo telemóvel: os ecrãs mostram só os dados do perfil aberto
+ * (obterMedicamentos, ouvirTomasDoDia, obterTomasEntre...), mas os alarmes tocam para todos
+ * (a parte B usa obterTodosMedicamentos; confirmar/marcar uma toma funciona pelo id, seja de que perfil for).
+ *
+ * - Login anónimo: o uid identifica o telemóvel; nenhum dado pessoal é pedido.
+ * - Sem internet o Firestore guarda numa cópia local e envia quando houver rede.
+ * - As respostas (callbacks) chegam sempre na thread principal.
  */
 public final class FirestoreRepository {
 
+    private static final String TAG = "Repo";
+
+    /** O mesmo contrato da versão de teste: um só método, dá para usar com lambdas. */
     public interface Callback<T> { void aoTerminar(T resultado); }
 
     /** Para deixar de ouvir as mudanças (chamar no onStop). */
@@ -35,125 +54,444 @@ public final class FirestoreRepository {
 
     private static FirestoreRepository instancia;
 
-    private final SharedPreferences prefs;
-    private final Handler principal = new Handler(Looper.getMainLooper());
-    private final List<Runnable> ouvintes = new ArrayList<>();
+    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final FirebaseAuth auth = FirebaseAuth.getInstance();
+
+    // pedidos feitos antes de o login anónimo terminar
+    private final List<Runnable> aEsperar = new ArrayList<>();
+    private final List<Runnable> seFalhar = new ArrayList<>();
+    private boolean aEntrar = false;
 
     public static synchronized FirestoreRepository get() {
-        if (instancia == null) instancia = new FirestoreRepository(App.contexto());
+        if (instancia == null) instancia = new FirestoreRepository();
         return instancia;
     }
 
-    private FirestoreRepository(Context ctx) {
-        prefs = ctx.getSharedPreferences("repositorio_teste", Context.MODE_PRIVATE);
+    private FirestoreRepository() { }
+
+    // ==================================================================
+    // Login anónimo
+    // ==================================================================
+
+    /** Garante que há utilizador (login anónimo) e só depois corre "depois" (pode ser null). */
+    public void garantirLogin(Runnable depois) {
+        comLogin(depois, null);
     }
 
-    // ---- medicamentos ----
+    private void comLogin(Runnable depois, Runnable falhou) {
+        if (auth.getCurrentUser() != null) {   // o login fica guardado: normalmente entra logo aqui
+            if (depois != null) depois.run();
+            return;
+        }
+        if (depois != null) aEsperar.add(depois);
+        if (falhou != null) seFalhar.add(falhou);
+        if (aEntrar) return;
+        aEntrar = true;
+        auth.signInAnonymously().addOnCompleteListener(tarefa -> {
+            aEntrar = false;
+            List<Runnable> ok = new ArrayList<>(aEsperar);
+            List<Runnable> erro = new ArrayList<>(seFalhar);
+            aEsperar.clear();
+            seFalhar.clear();
+            if (auth.getCurrentUser() != null) {
+                for (Runnable r : ok) r.run();
+            } else {
+                Log.e(TAG, "Login anónimo falhou (sem internet?)", tarefa.getException());
+                for (Runnable r : erro) r.run();
+            }
+        });
+    }
 
+    /** Corre "acao" com o uid; se o login falhar corre "falhou" (pode ser null). */
+    private void comUid(Consumer<String> acao, Runnable falhou) {
+        comLogin(() -> acao.accept(auth.getCurrentUser().getUid()), falhou);
+    }
+
+    private CollectionReference medicamentos(String uid) {
+        return db.collection("users").document(uid).collection("medicamentos");
+    }
+
+    private CollectionReference tomas(String uid) {
+        return db.collection("users").document(uid).collection("tomas");
+    }
+
+    private CollectionReference perfis(String uid) {
+        return db.collection("users").document(uid).collection("perfis");
+    }
+
+    private static PrefsHelper prefs() {
+        return new PrefsHelper(App.contexto());
+    }
+
+    /** Id do perfil aberto ("" se nenhum). */
+    private static String perfilAtivo() {
+        return prefs().getPerfilAtivo();
+    }
+
+    /** Um dado sem perfilId (antigo) conta como sendo do perfil aberto. */
+    private static boolean doPerfil(String perfilIdDoDado, String perfil) {
+        return perfilIdDoDado == null || perfilIdDoDado.isEmpty() || perfilIdDoDado.equals(perfil);
+    }
+
+    // ==================================================================
+    // Perfis ("Quem está a utilizar?", ecrãs 01-04)
+    // ==================================================================
+
+    /** Nova sessão (ecrã 02/03): grava o perfil e devolve-o logo com id. */
+    public Perfil criarPerfil(Perfil p) {
+        if (p.id == null || p.id.isEmpty()) p.id = novoId();
+        if (p.criadoEm == 0) p.criadoEm = System.currentTimeMillis();
+        prefs().guardarCopia(p);
+        comUid(uid -> perfis(uid).document(p.id).set(p)
+                .addOnFailureListener(e -> Log.e(TAG, "criarPerfil", e)), null);
+        return p;
+    }
+
+    /** Ecrã 07: o contacto do cuidador do perfil aberto mudou. */
+    public void atualizarCuidadorDoPerfilAtivo(String cuidadorNome, String cuidadorTelefone) {
+        String id = perfilAtivo();
+        if (id.isEmpty()) return;
+        comUid(uid -> {
+            Map<String, Object> upd = new HashMap<>();
+            upd.put("cuidadorNome", cuidadorNome);
+            upd.put("cuidadorTelefone", cuidadorTelefone);
+            perfis(uid).document(id).set(upd, SetOptions.merge());
+        }, null);
+    }
+
+    /** Todos os perfis deste telemóvel, do mais antigo para o mais recente. Responde sempre. */
+    public void obterPerfis(Callback<List<Perfil>> depois) {
+        comUid(uid -> perfis(uid).get()
+                        .addOnSuccessListener(snap -> {
+                            List<Perfil> lista = new ArrayList<>();
+                            for (DocumentSnapshot d : snap.getDocuments()) {
+                                Perfil p = d.toObject(Perfil.class);
+                                if (p == null) continue;
+                                if (p.id == null) p.id = d.getId();
+                                prefs().guardarCopia(p);
+                                lista.add(p);
+                            }
+                            Collections.sort(lista, (x, y) -> Long.compare(x.criadoEm, y.criadoEm));
+                            depois.aoTerminar(lista);
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterPerfis", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
+    }
+
+    // ==================================================================
+    // Medicamentos
+    // ==================================================================
+
+    /**
+     * Ecrã 10: grava o medicamento. O id é criado LOGO (sem esperar pela rede), por isso
+     * a seguir já se pode chamar AlarmScheduler.agendarMedicamento(ctx, m).
+     */
     public void adicionarMedicamento(Medicamento m, Callback<String> depois) {
-        if (m.id == null) m.id = "med" + System.nanoTime() % 1_000_000_000L;
-        guardar("m:" + m.id, jsonDe(m));
+        if (m.id == null || m.id.isEmpty()) m.id = novoId();
+        if (m.perfilId == null || m.perfilId.isEmpty()) m.perfilId = perfilAtivo();
+        prefs().lembrarPerfilDoMedicamento(m.id, m.perfilId);
+        comUid(uid -> medicamentos(uid).document(m.id).set(m)
+                .addOnFailureListener(e -> Log.e(TAG, "adicionarMedicamento", e)), null);
         if (depois != null) depois.aoTerminar(m.id);
     }
 
+    /** Ecrã 11: guardar alterações a um medicamento que já existe. */
+    public void atualizarMedicamento(Medicamento m) {
+        comUid(uid -> medicamentos(uid).document(m.id).set(m)
+                .addOnFailureListener(e -> Log.e(TAG, "atualizarMedicamento", e)), null);
+    }
+
+    /**
+     * Ecrã 11: pausar (false) ou retomar (true) os lembretes.
+     * Ao pausar, as tomas AGENDADAS que ainda não chegaram saem do ecrã Hoje (são apagadas);
+     * ao retomar, o AlarmScheduler volta a criar a próxima.
+     */
+    public void definirAtivo(String medId, boolean ativo) {
+        comUid(uid -> {
+            medicamentos(uid).document(medId).update("ativo", ativo);
+            if (!ativo) apagarTomasFuturas(uid, medId);
+        }, null);
+    }
+
+    /** Os medicamentos do PERFIL ABERTO (ecrãs). Responde sempre (lista vazia se falhar). */
     public void obterMedicamentos(Callback<List<Medicamento>> depois) {
-        depois.aoTerminar(medicamentos());
+        String perfil = perfilAtivo();
+        comUid(uid -> medicamentos(uid).get()
+                        .addOnSuccessListener(snap -> depois.aoTerminar(paraMedicamentos(snap, perfil)))
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterMedicamentos", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
+    }
+
+    /** Os medicamentos de TODOS os perfis (parte B: reagendar os alarmes de toda a gente). */
+    public void obterTodosMedicamentos(Callback<List<Medicamento>> depois) {
+        comUid(uid -> medicamentos(uid).get()
+                        .addOnSuccessListener(snap -> {
+                            List<Medicamento> lista = paraMedicamentos(snap, null);
+                            for (Medicamento m : lista) prefs().lembrarPerfilDoMedicamento(m.id, m.perfilId);
+                            depois.aoTerminar(lista);
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterTodosMedicamentos", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
     }
 
     public Registo ouvirMedicamentos(Callback<List<Medicamento>> ouvinte) {
-        return ouvir(() -> ouvinte.aoTerminar(medicamentos()));
+        String perfil = perfilAtivo();
+        RegistoFirestore r = new RegistoFirestore();
+        comUid(uid -> {
+            if (r.removido) return;
+            r.registo = medicamentos(uid).addSnapshotListener((snap, e) -> {
+                if (e != null) { Log.e(TAG, "ouvirMedicamentos", e); return; }
+                if (snap != null) ouvinte.aoTerminar(paraMedicamentos(snap, perfil));
+            });
+        }, null);
+        return r;
     }
 
+    /** Soma "delta" ao stock (nunca fica abaixo de 0). */
     public void atualizarStock(String medId, double delta) {
-        Medicamento m = medicamento(medId);
-        if (m == null) return;
-        m.stock = Math.max(0, m.stock + delta);
-        guardar("m:" + medId, jsonDe(m));
+        comUid(uid -> {
+            DocumentReference ref = medicamentos(uid).document(medId);
+            ref.get().addOnSuccessListener(doc -> {
+                if (!doc.exists()) return;
+                double stock = numero(doc.getDouble("stock"), 0);
+                ref.update("stock", Math.max(0, stock + delta));
+            });
+        }, null);
     }
 
+    /**
+     * Quem chama deve também cancelar os alarmes (AlarmScheduler.cancelarMedicamento).
+     * O histórico (tomas passadas) fica; as tomas AGENDADAS futuras são apagadas,
+     * senão continuavam a aparecer no ecrã Hoje.
+     */
     public void apagarMedicamento(String medId) {
-        prefs.edit().remove("m:" + medId).apply();
-        notificar();
+        comUid(uid -> {
+            medicamentos(uid).document(medId).delete();
+            apagarTomasFuturas(uid, medId);
+        }, null);
     }
 
-    // ---- tomas ----
+    /** Apaga as tomas deste medicamento ainda AGENDADAS e com hora no futuro. */
+    private void apagarTomasFuturas(String uid, String medId) {
+        long agora = System.currentTimeMillis();
+        // filtro só por um campo: não precisa de índice composto no Firestore
+        tomas(uid).whereEqualTo("medicamentoId", medId).get()
+                .addOnSuccessListener(snap -> {
+                    WriteBatch lote = db.batch();
+                    int n = 0;
+                    for (DocumentSnapshot d : snap.getDocuments()) {
+                        Long hora = d.getLong("horaPrevista");
+                        if (Toma.AGENDADA.equals(d.getString("estado")) && hora != null && hora > agora) {
+                            lote.delete(d.getReference());
+                            n++;
+                        }
+                    }
+                    if (n > 0) lote.commit().addOnFailureListener(e -> Log.e(TAG, "apagarTomasFuturas", e));
+                })
+                .addOnFailureListener(e -> Log.e(TAG, "apagarTomasFuturas", e));
+    }
+
+    // ==================================================================
+    // Tomas
+    // ==================================================================
 
     /** Pode correr várias vezes para a mesma toma: não muda uma que já existe. */
     public void criarToma(Toma t) {
-        if (prefs.contains("t:" + t.id)) return;
-        guardar("t:" + t.id, jsonDe(t));
+        comUid(uid -> {
+            DocumentReference ref = tomas(uid).document(t.id);
+            ref.get().addOnCompleteListener(tarefa -> {
+                if (tarefa.isSuccessful() && tarefa.getResult().exists()) return;
+                // não existe (ou sem rede e sem cópia local): grava, com o perfil do dono do medicamento
+                medicamentos(uid).document(t.medicamentoId).get().addOnCompleteListener(mt -> {
+                    if (t.perfilId == null || t.perfilId.isEmpty()) {
+                        String dono = mt.isSuccessful() ? mt.getResult().getString("perfilId") : null;
+                        t.perfilId = dono != null ? dono : perfilAtivo();
+                    }
+                    ref.set(t).addOnFailureListener(e -> Log.e(TAG, "criarToma", e));
+                });
+            });
+        }, null);
     }
 
-    /** O stock desce aqui dentro, para o ecrã 05 e a notificação fazerem o mesmo. */
+    /**
+     * "Já tomei" (cartão do ecrã 05, notificação ou ecrã 13). Marca TOMADA e desconta o stock.
+     * Se a toma já estava TOMADA não faz nada (assim o stock nunca desce duas vezes).
+     */
     public void confirmarToma(String tomaId, String medId, int desvioMin) {
-        Toma t = toma(tomaId);
-        if (t == null || "TOMADA".equals(t.estado)) return;
-        t.estado = "TOMADA";
-        t.horaConfirmada = System.currentTimeMillis();
-        t.desvioMin = desvioMin;
-        guardar("t:" + tomaId, jsonDe(t));
-        Medicamento m = medicamento(medId);
-        if (m != null) atualizarStock(medId, -m.quantidadePorToma);
+        comUid(uid -> {
+            DocumentReference tRef = tomas(uid).document(tomaId);
+            DocumentReference mRef = medicamentos(uid).document(medId);
+            tRef.get().addOnCompleteListener(tt -> {
+                if (tt.isSuccessful() && Toma.TOMADA.equals(tt.getResult().getString("estado"))) return;
+                mRef.get().addOnCompleteListener(mt -> {
+                    WriteBatch lote = db.batch();
+                    Map<String, Object> upd = new HashMap<>();
+                    upd.put("estado", Toma.TOMADA);
+                    upd.put("horaConfirmada", System.currentTimeMillis());
+                    upd.put("desvioMin", desvioMin);
+                    lote.set(tRef, upd, SetOptions.merge());
+                    if (mt.isSuccessful() && mt.getResult().exists()) {
+                        double q = numero(mt.getResult().getDouble("quantidadePorToma"), 1);
+                        double stock = numero(mt.getResult().getDouble("stock"), 0);
+                        lote.update(mRef, "stock", Math.max(0, stock - q));
+                    }
+                    lote.commit().addOnFailureListener(e -> Log.e(TAG, "confirmarToma", e));
+                });
+            });
+        }, null);
     }
 
-    /** "Enganei-me": a toma deixa de estar tomada e o stock volta. */
+    /** "Enganei-me" (ecrã 14): a toma volta a "estado" e o stock que tinha descido volta. */
     public void desfazerToma(String tomaId, String medId, String estado) {
-        Toma t = toma(tomaId);
-        if (t == null) return;
-        boolean estavaTomada = "TOMADA".equals(t.estado);
-        t.estado = estado;
-        t.horaConfirmada = 0;
-        t.desvioMin = 0;
-        guardar("t:" + tomaId, jsonDe(t));
-        Medicamento m = medicamento(medId);
-        if (m != null && estavaTomada) atualizarStock(medId, m.quantidadePorToma);
+        comUid(uid -> {
+            DocumentReference tRef = tomas(uid).document(tomaId);
+            DocumentReference mRef = medicamentos(uid).document(medId);
+            tRef.get().addOnCompleteListener(tt -> {
+                boolean estavaTomada = tt.isSuccessful()
+                        && Toma.TOMADA.equals(tt.getResult().getString("estado"));
+                Map<String, Object> upd = new HashMap<>();
+                upd.put("estado", estado);
+                upd.put("horaConfirmada", 0L);
+                upd.put("desvioMin", 0);
+                tRef.set(upd, SetOptions.merge());
+                if (!estavaTomada) return;
+                mRef.get().addOnSuccessListener(doc -> {
+                    if (!doc.exists()) return;
+                    double q = numero(doc.getDouble("quantidadePorToma"), 1);
+                    double stock = numero(doc.getDouble("stock"), 0);
+                    mRef.update("stock", stock + q);
+                });
+            });
+        }, null);
     }
 
+    /** ATRASADA ou ESQUECIDA. Uma toma já TOMADA não é alterada. */
     public void marcarToma(String tomaId, String estado) {
-        Toma t = toma(tomaId);
-        if (t == null || "TOMADA".equals(t.estado)) return;
-        t.estado = estado;
-        guardar("t:" + tomaId, jsonDe(t));
+        comUid(uid -> {
+            DocumentReference ref = tomas(uid).document(tomaId);
+            ref.get().addOnCompleteListener(tarefa -> {
+                if (tarefa.isSuccessful() && Toma.TOMADA.equals(tarefa.getResult().getString("estado"))) return;
+                Map<String, Object> upd = new HashMap<>();
+                upd.put("estado", estado);
+                ref.set(upd, SetOptions.merge());
+            });
+        }, null);
     }
 
-    /** As tomas de hoje, por ordem de hora. Avisa outra vez sempre que algo mudar. */
+    /** As tomas de hoje, por ordem de hora. Avisa outra vez sempre que alguma mudar. */
     public Registo ouvirTomasDoDia(Callback<List<Toma>> ouvinte) {
-        return ouvir(() -> ouvinte.aoTerminar(tomasEntre(inicioDoDia(0), inicioDoDia(1))));
+        long inicio = inicioDoDia(0);
+        long fim = inicioDoDia(1);
+        String perfil = perfilAtivo();
+        RegistoFirestore r = new RegistoFirestore();
+        comUid(uid -> {
+            if (r.removido) return;
+            r.registo = tomas(uid)
+                    .whereGreaterThanOrEqualTo("horaPrevista", inicio)
+                    .whereLessThan("horaPrevista", fim)
+                    .addSnapshotListener((snap, e) -> {
+                        if (e != null) { Log.e(TAG, "ouvirTomasDoDia", e); return; }
+                        if (snap != null) ouvinte.aoTerminar(paraTomas(snap, perfil));
+                    });
+        }, null);
+        return r;
     }
 
+    /** Tomas com horaPrevista em [inicio, fim[, por ordem de hora. Responde sempre. */
     public void obterTomasEntre(long inicio, long fim, Callback<List<Toma>> depois) {
-        depois.aoTerminar(tomasEntre(inicio, fim));
+        String perfil = perfilAtivo();
+        comUid(uid -> tomas(uid)
+                        .whereGreaterThanOrEqualTo("horaPrevista", inicio)
+                        .whereLessThan("horaPrevista", fim)
+                        .get()
+                        .addOnSuccessListener(snap -> depois.aoTerminar(paraTomas(snap, perfil)))
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "obterTomasEntre", e);
+                            depois.aoTerminar(new ArrayList<>());
+                        }),
+                () -> depois.aoTerminar(new ArrayList<>()));
     }
 
-    // ---- só para testes ----
+    // ==================================================================
+    // Dados de exemplo (Painel de teste / avaliação pelo docente)
+    // ==================================================================
 
+    /** Apaga os medicamentos e as tomas do PERFIL ABERTO (os outros perfis ficam). */
     public void apagarTudo() {
-        prefs.edit().clear().apply();
-        notificar();
+        String perfil = perfilAtivo();
+        comUid(uid -> apagarDoPerfil(uid, perfil, null), null);
     }
 
-    /** 4 medicamentos e os últimos 7 dias de tomas (com um esquecimento e um atraso). Devolve os medicamentos. */
+    /**
+     * Apaga os dados do perfil aberto e cria 4 medicamentos fictícios + 7 dias de tomas passadas
+     * (com um esquecimento e um atraso). Devolve logo os medicamentos (já com id),
+     * para quem chama poder marcar os alarmes.
+     */
     public List<Medicamento> carregarExemplo() {
-        apagarTudo();
+        String perfil = perfilAtivo();
         List<Medicamento> lista = new ArrayList<>();
         lista.add(exemplo("Benuron", "400 mg", "comprimido", 1, "depois de comer", 11, "06:00", "14:00", "22:00"));
         lista.add(exemplo("Metformina", "500 mg", "comprimido", 1, "à refeição", 4, "09:00", "21:00"));
         lista.add(exemplo("Omeprazol", "20 mg", "cápsula", 1, "em jejum", 18, "22:00"));
         lista.add(exemplo("Vitamina D", "", "gota", 4, "", 80, "08:00"));
 
+        List<Toma> passadas = new ArrayList<>();
         long agora = System.currentTimeMillis();
         int n = 0;
         for (Medicamento m : lista) {
-            guardar("m:" + m.id, jsonDe(m));
+            m.id = m.id + "_" + perfil;   // ids diferentes em cada perfil
+            m.perfilId = perfil;
+            prefs().lembrarPerfilDoMedicamento(m.id, perfil);
             for (String horario : m.horarios) {
                 for (int dias = 6; dias >= 0; dias--) {
                     long hora = horaDoDia(horario, -dias);
-                    if (hora >= agora) continue; // o futuro é o AlarmScheduler que marca
-                    criarToma(tomaDoPassado(m, hora, ++n));
+                    if (hora >= agora) continue;   // o futuro é o AlarmScheduler que marca
+                    Toma t = tomaDoPassado(m, hora, ++n);
+                    t.perfilId = perfil;
+                    passadas.add(t);
                 }
             }
         }
+
+        // primeiro apaga, só depois escreve (senão o apagar podia levar os novos)
+        comUid(uid -> apagarDoPerfil(uid, perfil, () -> {
+            WriteBatch lote = db.batch();
+            for (Medicamento m : lista) lote.set(medicamentos(uid).document(m.id), m);
+            for (Toma t : passadas) lote.set(tomas(uid).document(t.id), t);
+            lote.commit().addOnFailureListener(e -> Log.e(TAG, "carregarExemplo", e));
+        }), null);
         return lista;
+    }
+
+    private void apagarDoPerfil(String uid, String perfil, Runnable depois) {
+        medicamentos(uid).get().addOnCompleteListener(tm ->
+                tomas(uid).get().addOnCompleteListener(tt -> {
+                    List<DocumentReference> refs = new ArrayList<>();
+                    if (tm.isSuccessful()) for (DocumentSnapshot d : tm.getResult()) {
+                        if (doPerfil(d.getString("perfilId"), perfil)) refs.add(d.getReference());
+                    }
+                    if (tt.isSuccessful()) for (DocumentSnapshot d : tt.getResult()) {
+                        if (doPerfil(d.getString("perfilId"), perfil)) refs.add(d.getReference());
+                    }
+                    // um lote do Firestore aceita no máximo 500 operações
+                    for (int i = 0; i < refs.size(); i += 450) {
+                        WriteBatch lote = db.batch();
+                        for (DocumentReference ref : refs.subList(i, Math.min(refs.size(), i + 450))) {
+                            lote.delete(ref);
+                        }
+                        lote.commit();
+                    }
+                    if (depois != null) depois.run();
+                }));
     }
 
     private static Medicamento exemplo(String nome, String dosagem, String formato, double quantidade,
@@ -166,15 +504,14 @@ public final class FirestoreRepository {
         m.quantidadePorToma = quantidade;
         m.instrucao = instrucao;
         m.stock = stock;
-        for (String h : horarios) m.horarios.add(h);
+        Collections.addAll(m.horarios, horarios);
         return m;
     }
 
-    /** A maior parte tomada a horas; de vez em quando uma tomada com atraso ou esquecida. */
     private static Toma tomaDoPassado(Medicamento m, long hora, int n) {
-        Toma t = new Toma(idDaToma(m.id, hora), m.id, (m.nome + " " + m.dosagem).trim(), hora, "TOMADA");
+        Toma t = new Toma(idDaToma(m.id, hora), m.id, Texto.nome(m), hora, Toma.TOMADA);
         if (n % 11 == 4) {
-            t.estado = "ESQUECIDA";
+            t.estado = Toma.ESQUECIDA;
         } else {
             t.desvioMin = n % 7 == 3 ? 21 : n % 4 * 2;
             t.horaConfirmada = hora + t.desvioMin * 60_000L;
@@ -182,14 +519,20 @@ public final class FirestoreRepository {
         return t;
     }
 
-    // ---- interno ----
+    // ==================================================================
+    // Auxiliares
+    // ==================================================================
+
+    /** Id aleatório criado no telemóvel (não precisa de rede). */
+    private String novoId() {
+        return db.collection("ids").document().getId();
+    }
 
     /** medId + "_" + "yyyyMMddHHmm", como no plano. */
     private static String idDaToma(String medId, long hora) {
         return medId + "_" + new SimpleDateFormat("yyyyMMddHHmm", Locale.ROOT).format(new Date(hora));
     }
 
-    /** Hoje (mais "dias") às HH:mm. */
     private static long horaDoDia(String horario, int dias) {
         String[] p = horario.split(":");
         Calendar c = Calendar.getInstance();
@@ -211,108 +554,46 @@ public final class FirestoreRepository {
         return c.getTimeInMillis();
     }
 
-    private Registo ouvir(Runnable corpo) {
-        ouvintes.add(corpo);
-        corpo.run();
-        return () -> ouvintes.remove(corpo);
+    private static double numero(Double valor, double seNulo) {
+        return valor == null ? seNulo : valor;
     }
 
-    private void notificar() {
-        for (Runnable r : new ArrayList<>(ouvintes)) principal.post(r);
-    }
-
-    private void guardar(String chave, String json) {
-        prefs.edit().putString(chave, json).apply();
-        notificar();
-    }
-
-    private List<Medicamento> medicamentos() {
+    /** perfil = null: todos os perfis. */
+    private static List<Medicamento> paraMedicamentos(QuerySnapshot snap, String perfil) {
         List<Medicamento> lista = new ArrayList<>();
-        for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
-            if (e.getKey().startsWith("m:")) lista.add(medicamentoDe((String) e.getValue()));
+        for (DocumentSnapshot d : snap.getDocuments()) {
+            Medicamento m = d.toObject(Medicamento.class);
+            if (m == null) continue;
+            if (perfil != null && !doPerfil(m.perfilId, perfil)) continue;
+            if (m.id == null) m.id = d.getId();
+            lista.add(m);
         }
-        Collections.sort(lista, (a, b) -> a.nome.compareTo(b.nome));
+        Collections.sort(lista, (a, b) -> String.valueOf(a.nome).compareToIgnoreCase(String.valueOf(b.nome)));
         return lista;
     }
 
-    private Medicamento medicamento(String id) {
-        String json = prefs.getString("m:" + id, null);
-        return json == null ? null : medicamentoDe(json);
-    }
-
-    private Toma toma(String id) {
-        String json = prefs.getString("t:" + id, null);
-        return json == null ? null : tomaDe(json);
-    }
-
-    private List<Toma> tomasEntre(long inicio, long fim) {
+    private static List<Toma> paraTomas(QuerySnapshot snap, String perfil) {
         List<Toma> lista = new ArrayList<>();
-        for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
-            if (!e.getKey().startsWith("t:")) continue;
-            Toma t = tomaDe((String) e.getValue());
-            if (t.horaPrevista >= inicio && t.horaPrevista < fim) lista.add(t);
+        for (DocumentSnapshot d : snap.getDocuments()) {
+            Toma t = d.toObject(Toma.class);
+            if (t == null) continue;
+            if (perfil != null && !doPerfil(t.perfilId, perfil)) continue;
+            if (t.id == null) t.id = d.getId();
+            lista.add(t);
         }
         Collections.sort(lista, (a, b) -> Long.compare(a.horaPrevista, b.horaPrevista));
         return lista;
     }
 
-    // ---- JSON (no Firestore isto seria um documento) ----
+    /** Liga o Registo dos ecrãs a um ListenerRegistration do Firestore (que pode chegar depois do login). */
+    private static final class RegistoFirestore implements Registo {
+        ListenerRegistration registo;
+        boolean removido;
 
-    private static String jsonDe(Medicamento m) {
-        try {
-            return new JSONObject().put("id", m.id).put("nome", m.nome).put("dosagem", m.dosagem)
-                    .put("formato", m.formato).put("quantidadePorToma", m.quantidadePorToma)
-                    .put("instrucao", m.instrucao).put("horarios", new JSONArray(m.horarios))
-                    .put("stock", m.stock).put("avisoStockDias", m.avisoStockDias)
-                    .put("fotoLocal", m.fotoLocal).put("ativo", m.ativo).toString();
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static Medicamento medicamentoDe(String json) {
-        try {
-            JSONObject j = new JSONObject(json);
-            Medicamento m = new Medicamento();
-            m.id = j.getString("id");
-            m.nome = j.getString("nome");
-            m.dosagem = j.optString("dosagem", "");
-            m.formato = j.optString("formato", "");
-            m.quantidadePorToma = j.optDouble("quantidadePorToma", 1);
-            m.instrucao = j.optString("instrucao", "");
-            JSONArray h = j.getJSONArray("horarios");
-            for (int i = 0; i < h.length(); i++) m.horarios.add(h.getString(i));
-            m.stock = j.optDouble("stock", 0);
-            m.avisoStockDias = j.optInt("avisoStockDias", 5);
-            m.fotoLocal = j.optString("fotoLocal", null);
-            m.ativo = j.optBoolean("ativo", true);
-            return m;
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static String jsonDe(Toma t) {
-        try {
-            return new JSONObject().put("id", t.id).put("medicamentoId", t.medicamentoId)
-                    .put("nomeMedicamento", t.nomeMedicamento).put("estado", t.estado)
-                    .put("horaPrevista", t.horaPrevista).put("horaConfirmada", t.horaConfirmada)
-                    .put("desvioMin", t.desvioMin).toString();
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static Toma tomaDe(String json) {
-        try {
-            JSONObject j = new JSONObject(json);
-            Toma t = new Toma(j.getString("id"), j.getString("medicamentoId"),
-                    j.optString("nomeMedicamento", ""), j.getLong("horaPrevista"), j.getString("estado"));
-            t.horaConfirmada = j.optLong("horaConfirmada", 0);
-            t.desvioMin = j.optInt("desvioMin", 0);
-            return t;
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
+        @Override
+        public void remover() {
+            removido = true;
+            if (registo != null) registo.remove();
         }
     }
 }

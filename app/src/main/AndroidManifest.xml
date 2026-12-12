@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- PARTE B: copiar para o projeto do grupo (avisar o grupo antes) -->
+    <!-- PARTE A: Firestore -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- PARTE B: notificações, alarmes exatos, reagendar depois de reiniciar, SMS ao cuidador -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -13,21 +16,50 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- android:name=".App" só é preciso por causa do repositório de mentira -->
+    <!-- .App: faz o login anónimo no Firebase logo ao arrancar -->
     <application
         android:name=".App"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:theme="@style/Theme.LembreteC">
 
-        <!-- PARTE C: o ecrã inicial é o Hoje (as notificações da parte B abrem este ecrã) -->
+        <!-- PARTE A: ecrã inicial "Quem está a utilizar?" (é este que abre ao tocar no ícone) -->
         <activity
-            android:name=".ui.hoje.MainActivity"
+            android:name=".ui.registo.PerfisActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- PARTE A: nova sessão (ecrãs 01-04) -->
+        <activity
+            android:name=".ui.registo.InicioActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.registo.DadosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.registo.PermissoesActivity"
+            android:exported="false" />
+
+        <!-- PARTE A: medicamentos (ecrã 06 provisório + ecrãs 08-10) -->
+        <activity
+            android:name=".ui.medicamentos.MedicamentosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.medicamentos.AdicionarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.medicamentos.DetalheActivity"
+            android:exported="false" />
+
+        <!-- PARTE C: ecrã Hoje (as notificações da parte B abrem este ecrã com o perfil que está aberto) -->
+        <activity
+            android:name=".ui.hoje.MainActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.mais.MaisActivity"
             android:exported="false" />
@@ -38,17 +70,12 @@
             android:name=".ui.mais.ComprasActivity"
             android:exported="false" />
 
-        <!-- PROVISÓRIO: é da Pessoa A -->
-        <activity
-            android:name=".ui.medicamentos.MedicamentosActivity"
-            android:exported="false" />
-
-        <!-- só para testes: não copiar -->
+        <!-- Painel de teste / modo de demonstração (avaliação pelo docente) -->
         <activity
             android:name=".TesteActivity"
             android:exported="false" />
 
-        <!-- PARTE B: copiar os ecrãs 13 e 14. showWhenLocked/turnScreenOn: aparecem com o telemóvel bloqueado -->
+        <!-- PARTE B: ecrãs 13 e 14. showWhenLocked/turnScreenOn: aparecem com o telemóvel bloqueado -->
         <activity
             android:name=".alarmes.AlarmeActivity"
             android:exported="false"
@@ -62,7 +89,7 @@
             android:showWhenLocked="true"
             android:theme="@style/Theme.Alarme" />
 
-        <!-- PARTE B: copiar os 3 receivers. exported="false": outras apps não os podem chamar -->
+        <!-- PARTE B: receivers. exported="false": outras apps não os podem chamar -->
         <receiver
             android:name=".alarmes.AlarmReceiver"
             android:exported="false" />

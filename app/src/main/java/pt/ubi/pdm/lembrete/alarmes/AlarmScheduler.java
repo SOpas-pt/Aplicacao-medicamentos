@@ -9,9 +9,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 
-import java.text.DecimalFormat;
-
 import pt.ubi.pdm.lembrete.data.Medicamento;
+import pt.ubi.pdm.lembrete.util.Texto;
 
 /**
  * Marca e cancela os alarmes.
@@ -36,14 +35,27 @@ public final class AlarmScheduler {
 
     /** Chamar ao guardar, alterar ou pausar um medicamento (ecrãs 10 e 11). */
     public static void agendarMedicamento(Context ctx, Medicamento m) {
+        agendar(ctx, m, false);
+    }
+
+    /**
+     * "retomar" (só depois de reiniciar): uma toma que começou há menos de 45 minutos e ainda
+     * não foi feita volta a ter os avisos que faltam e o SMS. Ao criar um medicamento não,
+     * para não começar logo com avisos de atraso.
+     */
+    private static void agendar(Context ctx, Medicamento m, boolean retomar) {
         cancelarMedicamento(ctx, m.id); // tira o que estava marcado, com os horários de antes
         if (!m.ativo) return;
 
         // guarda os horários para os poder cancelar mais tarde
         prefs(ctx).edit().putString("horarios_" + m.id, String.join(",", m.horarios)).apply();
-        String nome = (m.nome + " " + m.dosagem).trim();
+        String nome = Texto.nome(m);
+        long agora = System.currentTimeMillis();
+        long desde = retomar ? agora - Passos.ESQUECIDA * Passos.MIN : agora;
         for (String horario : m.horarios) {
-            marcarProxima(ctx, m.id, nome, descricaoDose(m), horario, System.currentTimeMillis());
+            long hora = marcarProxima(ctx, m.id, nome, Texto.dose(m), horario, desde);
+            // o alarme da hora desta toma já passou e era ele que marcava a seguinte: marca-se já
+            if (hora <= agora) marcarProxima(ctx, m.id, nome, Texto.dose(m), horario, hora);
         }
     }
 
@@ -76,7 +88,7 @@ public final class AlarmScheduler {
     /** Volta a marcar tudo (depois de reiniciar ou de dar a permissão). "depois" corre no fim. */
     public static void reagendarTudo(Context ctx, Runnable depois) {
         Dados.obterMedicamentos(ctx, medicamentos -> {
-            for (Medicamento m : medicamentos) agendarMedicamento(ctx, m);
+            for (Medicamento m : medicamentos) agendar(ctx, m, true);
             depois.run();
         });
     }
@@ -131,7 +143,8 @@ public final class AlarmScheduler {
 
     // ---- interno ----
 
-    private static void marcarProxima(Context ctx, String medId, String nome, String dose,
+    /** Devolve a hora da toma que ficou marcada. */
+    private static long marcarProxima(Context ctx, String medId, String nome, String dose,
                                       String horario, long depoisDe) {
         long hora = Passos.proximaHora(horario, depoisDe);
         while (feita(ctx, Passos.tomaId(medId, hora))) { // ex.: tomada antes da hora
@@ -147,6 +160,7 @@ public final class AlarmScheduler {
         toma.putString(Extras.EXTRA_HORARIO, horario);
         Dados.criarToma(Passos.tomaId(medId, hora), medId, nome, hora);
         marcarAlarmes(ctx, toma);
+        return hora;
     }
 
     private static void marcarAlarmes(Context ctx, Bundle toma) {
@@ -199,14 +213,6 @@ public final class AlarmScheduler {
         // o URI distingue os PendingIntent entre si: sem ele, um aviso substituía o outro
         return new Intent(ctx, AlarmReceiver.class)
                 .setData(Uri.parse("lembrete://aviso/" + Uri.encode(tomaId) + "/" + chave));
-    }
-
-    /** Ex.: "1 comprimido, depois de comer". */
-    private static String descricaoDose(Medicamento m) {
-        // shortcut: plural só com "s"; rever se houver formatos como "gotas" ou "xarope"
-        String dose = new DecimalFormat("0.##").format(m.quantidadePorToma) + " " + m.formato
-                + (m.quantidadePorToma > 1 ? "s" : "");
-        return m.instrucao == null || m.instrucao.isEmpty() ? dose : dose + ", " + m.instrucao;
     }
 
     private static SharedPreferences prefs(Context ctx) {

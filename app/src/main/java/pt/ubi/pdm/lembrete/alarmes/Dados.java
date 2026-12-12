@@ -12,12 +12,10 @@ import pt.ubi.pdm.lembrete.data.Toma;
 
 /**
  * Tudo o que a parte B pede à base de dados passa por aqui (e escreve no Logcat, filtro "Dados").
- * Agora chama o repositório de mentira; no projeto do grupo passa a chamar o FirestoreRepository da Pessoa A.
- *
- * A combinar com a Pessoa A:
- * 1. criarToma pode ser chamado várias vezes para a mesma toma: não pode mudar o estado de uma que já existe.
- * 2. O stock deve ser descontado dentro de confirmarToma (o ecrã 05 também o usa).
- * 3. Se um horário for alterado, a toma AGENDADA antiga fica na base de dados: é preciso apagá-la.
+ * Chama o FirestoreRepository da Pessoa A. O que ficou combinado:
+ * 1. criarToma pode ser chamado várias vezes para a mesma toma: não muda o estado de uma que já existe.
+ * 2. O stock é descontado dentro de confirmarToma (o ecrã 05 também o usa).
+ * 3. Ao apagar ou pausar um medicamento, as tomas AGENDADAS futuras são apagadas (apagarTomasFuturas).
  */
 public final class Dados {
 
@@ -40,8 +38,8 @@ public final class Dados {
     }
 
     /**
-     * NOVO, não está no plano (usado pelo "Enganei-me" do ecrã 14): a Pessoa A tem de repor
-     * horaConfirmada = null e desvioMin, pôr o estado e devolver o stock que o confirmarToma descontou.
+     * Não estava no plano (usado pelo "Enganei-me" do ecrã 14): repõe horaConfirmada e desvioMin,
+     * põe o estado e devolve o stock que o confirmarToma descontou.
      */
     static void desfazerToma(String tomaId, String medId, String estado) {
         Log.i(TAG, "desfazerToma " + tomaId + " " + estado);
@@ -54,6 +52,6 @@ public final class Dados {
     }
 
     static void obterMedicamentos(Context ctx, Consumer<List<Medicamento>> callback) {
-        repo().obterMedicamentos(callback::accept);
+        repo().obterTodosMedicamentos(callback::accept);   // alarmes de todos os perfis
     }
 }

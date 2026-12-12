@@ -1,0 +1,765 @@
+% =====================================================================
+%  Relatório do mini-projeto coletivo de PDM - Lembrete de Medicamentos
+%  Para o Overleaf: carregar a pasta "relatorio" (ou o .zip) e compilar
+%  com pdfLaTeX. A capa segue o modelo do Departamento de Informática.
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------------
+%  PREENCHER: nomes, números, docentes, ligação e data
+% ---------------------------------------------------------------------
+\newcommand{\alunoA}{Gonçalo Marques}   \newcommand{\numA}{52232}  % Pessoa A - dados e registo
+\newcommand{\alunoB}{Tomás Leal}        \newcommand{\numB}{53733}  % Pessoa B - alarmes e notificações
+\newcommand{\alunoC}{José Rodrigues}    \newcommand{\numC}{53590}  % Pessoa C - ecrã principal e acompanhamento
+\newcommand{\docenteUm}{Professor Doutor Paulo André Pais Fazendeiro}
+\newcommand{\docenteDois}{}                                       % deixar vazio se só houver um
+\newcommand{\unidadeCurricular}{Programação de Dispositivos Móveis}
+\newcommand{\repositorio}{https://github.com/SOpas-pt/Aplicacao-medicamentos}
+\newcommand{\versao}{v1.0}
+\newcommand{\dataEntrega}{12 de dezembro de 2026}
+
+% ---------------------------------------------------------------------
+%  Pacotes
+% ---------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{fourier}                 % Utopia, a mesma letra do modelo
+\usepackage[scaled=0.92]{helvet}     % sans-serif dos títulos dos capítulos
+\usepackage[a4paper,top=2.6cm,bottom=2.6cm,left=2.8cm,right=2.8cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{microtype}
+\usepackage{etoolbox}
+\usepackage{tocloft}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ubiazul}{RGB}{0,45,98}
+\definecolor{ubilaranja}{RGB}{232,119,34}
+\definecolor{cinzento}{gray}{0.55}
+\definecolor{fundo}{gray}{0.96}
+\definecolor{ok}{RGB}{27,122,62}
+\definecolor{parcial}{RGB}{181,71,8}
+\definecolor{nao}{RGB}{179,38,30}
+
+\newcommand{\num}{N\textsuperscript{o}} % "Nº" (o º desta letra não sai bem)
+\newcommand{\feito}{\textcolor{ok}{\textbf{Concluída}}}
+\newcommand{\parcialmente}{\textcolor{parcial}{\textbf{Parcial}}}
+\newcommand{\naofeito}{\textcolor{nao}{\textbf{Não implementada}}}
+\newcommand{\cod}[1]{\texttt{\small #1}}
+% Marca a vermelho o que ainda tem de ser confirmado no telemóvel real. Antes de entregar:
+% confirmar e apagar as marcas, ou trocar a linha seguinte por \newcommand{\confirmar}[1]{}
+\newcommand{\confirmar}[1]{\textcolor{nao}{\textbf{[#1]}}}
+
+% ---------------------------------------------------------------------
+%  Estilo dos capítulos (igual ao modelo: "Capítulo", número grande, título)
+% ---------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont}
+  {\sffamily\bfseries\itshape\large\chaptertitlename\\[-4pt]
+   \rmfamily\upshape\mdseries\fontsize{50}{50}\selectfont\textcolor{cinzento}{\thechapter}}
+  {10pt}
+  {\sffamily\bfseries\itshape\huge}
+\titlespacing*{\chapter}{0pt}{-24pt}{22pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\thepage\quad\leftmark}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}}
+
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{3em}  % deixa partir as linhas com nomes de classes compridos
+\tolerance=2000
+\setlist{itemsep=1pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\lstset{
+  language=Java, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{ubiazul}\bfseries,
+  commentstyle=\color{cinzento}\itshape, stringstyle=\color{parcial},
+  backgroundcolor=\color{fundo}, frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt, aboveskip=8pt, belowskip=6pt,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Ó}{{\'O}}1 {−}{{-}}1
+}
+
+\addto\captionsportuguese{\renewcommand{\bibname}{Referências}\renewcommand{\contentsname}{Conteúdo}}
+\setcounter{tocdepth}{1}
+\setlength{\cftbeforechapskip}{5pt}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cfttoctitlefont}{\sffamily\bfseries\itshape\huge}
+% os capítulos continuam na mesma página (com o mesmo aspeto), para o relatório não ter meias páginas
+\makeatletter
+\newif\ifcapitulonovapagina \capitulonovapaginatrue
+\patchcmd{\chapter}{\if@openright\cleardoublepage\else\clearpage\fi}
+  {\ifcapitulonovapagina\clearpage\else\par\needspace{8\baselineskip}\vspace{1.4cm}\fi}{}{}
+\makeatother
+
+\hypersetup{pdftitle={Lembrete de Medicamentos - Relatório}, pdfauthor={\alunoA, \alunoB, \alunoC}}
+
+% =====================================================================
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  CAPA (igual ao modelo do Departamento de Informática)
+% ---------------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+  {\LARGE\bfseries Universidade da Beira Interior\par}
+  \vspace{2pt}
+  {\LARGE Departamento de Informática\par}
+  \vspace{1.6cm}
+  \includegraphics[width=0.42\textwidth]{figuras/logo_di.png}\par
+  \vspace{1.4cm}
+  {\large\bfseries\itshape Relatório do Trabalho Prático\par}
+  {\large\bfseries UC \unidadeCurricular\par}
+  \vspace{0.3cm}
+  {\large\bfseries Lembrete de Medicamentos\par}
+  \vspace{0.6cm}
+  {\bfseries\itshape Licenciatura Em Engenharia Informática\par}
+  \vspace{0.6cm}
+  {\large Elaborado por:\par}
+  \vspace{4pt}
+  {\bfseries \alunoA{} \num{} \numA\par
+             \alunoB{} \num{} \numB\par
+             \alunoC{} \num{} \numC\par}
+  \vspace{0.8cm}
+  {\large Docente:\par}
+  \vspace{4pt}
+  {\bfseries \docenteUm\par \docenteDois\par}
+  \vspace{0.9cm}
+  {\small \dataEntrega\par}
+  \vfill
+\end{titlepage}
+
+% ---------------------------------------------------------------------
+%  IDENTIFICAÇÃO E RESUMO
+% ---------------------------------------------------------------------
+\pagenumbering{roman}
+\chapter*{Identificação e Resumo}
+\markboth{Identificação e Resumo}{}
+\addcontentsline{toc}{chapter}{Identificação e Resumo}
+
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l X@{}}
+Aplicação   & Lembrete de Medicamentos (Android, Java, API 29 ou superior) \\
+Elementos   & \alunoA{} (\num{} \numA), \alunoB{} (\num{} \numB), \alunoC{} (\num{} \numC) \\
+Repositório & \url{\repositorio} \\
+Versão      & \cod{\versao} (\cod{versionName}), último commit do ramo \cod{integracao} \\
+\end{tabularx}
+
+\vspace{0.6em}
+\noindent\textbf{Problema.} Esquecer uma toma, tomá-la duas vezes ou tomá-la muito fora de horas é
+frequente em idosos e em doentes crónicos com vários medicamentos, e quem cuida deles raramente
+sabe a tempo que algo correu mal.
+
+\noindent\textbf{Solução.} Uma aplicação Android que avisa antes e à hora de cada toma, insiste
+enquanto a toma não é confirmada e, ao fim de 45 minutos sem resposta, envia um SMS ao cuidador.
+Cada toma fica registada no Cloud Firestore, o que permite mostrar o dia, a semana e um score de
+aderência, e avisar quando um medicamento está a acabar.
+
+\noindent\textbf{Funcionalidades.} Primeira abertura com dois perfis (``eu tomo'' e ``cuido de
+alguém'') e vários perfis no mesmo telemóvel; assistente de 3 passos para adicionar medicamentos;
+avisos 20, 10 e 5 minutos antes, alarme em ecrã inteiro por cima do bloqueio, botões ``Já tomei'' e
+``Mais tarde'' na notificação, avisos de atraso de 5 em 5 minutos e SMS ao cuidador; ecrã Hoje em
+tempo real; histórico semanal com score, desvio médio e deteção de padrões invulgares; relatório em
+PDF para o médico; lista de compras partilhável por WhatsApp ou SMS; tamanho de letra ajustável.
+
+\noindent\textbf{Resultados.} Todas as funcionalidades obrigatórias do plano estão concluídas e
+integradas num só projeto, com 14 ecrãs (\emph{Activities}), 3 \emph{BroadcastReceivers} e 19 testes
+unitários a passar. Ficaram de fora a leitura por voz, a fotografia da caixa, o código de barras e o
+painel remoto do cuidador.
+
+\clearpage
+\tableofcontents
+
+\clearpage
+\pagenumbering{arabic}
+\capitulonovapaginafalse
+
+% =====================================================================
+\chapter{Introdução e Objetivos}
+% =====================================================================
+
+\section{Enquadramento e motivação}
+Este relatório descreve o mini-projeto coletivo da unidade curricular de \unidadeCurricular{} da
+Licenciatura em Engenharia Informática da Universidade da Beira Interior, desenvolvido por três
+elementos entre 1 e 12 de dezembro de 2026.
+
+A não adesão à terapêutica é um problema de saúde conhecido: doses esquecidas, repetidas ou tomadas
+fora de horas reduzem a eficácia dos tratamentos e aumentam o risco de complicações, sobretudo em quem
+toma vários medicamentos por dia. Os alarmes genéricos do telemóvel ajudam pouco, porque não sabem se
+a toma foi feita, não insistem e não avisam ninguém. Foi este o problema que escolhemos resolver.
+
+\section{Público-alvo}
+\begin{itemize}
+  \item \textbf{Idosos e doentes crónicos} que tomam vários medicamentos e precisam de uma interface
+        simples, com letra grande e botões grandes que funcionem sem desbloquear o telemóvel.
+  \item \textbf{Cuidadores} (filhos, familiares) que configuram a aplicação para outra pessoa e querem
+        ser avisados quando uma toma é esquecida.
+\end{itemize}
+
+\section{Objetivos}
+O objetivo geral foi construir uma aplicação Android que lembre cada toma, registe se foi feita e
+mantenha o cuidador informado. Os objetivos específicos foram:
+\begin{enumerate}
+  \item registar medicamentos com dose, instruções, horários e stock, guardados na \emph{cloud};
+  \item avisar antes e à hora de cada toma, mesmo com a aplicação fechada, o telemóvel bloqueado,
+        sem internet ou depois de reiniciado;
+  \item confirmar a toma com um toque e insistir enquanto não houver confirmação;
+  \item avisar o cuidador por SMS quando uma toma for esquecida;
+  \item mostrar o histórico, um score de aderência e alertas de stock;
+  \item aplicar os conteúdos das aulas práticas: \emph{Activities}, \emph{Intents}, \emph{ListView},
+        \emph{SharedPreferences}, Firestore, alarmes e notificações.
+\end{enumerate}
+
+\section{Solução proposta}
+A solução assenta em três ideias. Primeiro, \textbf{cada toma é um documento} no Firestore, com um
+identificador calculado a partir do medicamento e da hora, o que torna o registo idempotente.
+Segundo, \textbf{os alarmes são autónomos}: cada aviso leva nos extras do \emph{Intent} tudo o que
+precisa de mostrar, por isso funciona sem rede. Terceiro, \textbf{a interface é pensada para quem
+tem dificuldades}: uma pergunta por ecrã, botões grandes e um ecrã ``Hoje'' que mostra só o que
+importa agora.
+
+% =====================================================================
+\chapter{Requisitos e Funcionalidades}
+% =====================================================================
+
+\section{Requisitos funcionais}
+\begin{enumerate}[label=RF\arabic*]
+  \item Escolher o perfil na primeira abertura (``eu tomo'' ou ``cuido de alguém'') e indicar o
+        contacto do cuidador.
+  \item Adicionar, consultar, pausar e apagar medicamentos, e repor o stock.
+  \item Avisar 20, 10 e 5 minutos antes de cada toma e à hora certa.
+  \item Confirmar a toma (``Já tomei'') ou adiá-la 10 minutos (``Mais tarde'').
+  \item Repetir o aviso de 5 em 5 minutos enquanto a toma não for confirmada e, aos 45 minutos,
+        marcá-la como esquecida e enviar um SMS ao cuidador.
+  \item Mostrar as tomas do dia, o histórico da semana e o score de aderência.
+  \item Avisar quando o stock está a acabar e partilhar a lista de compras.
+\end{enumerate}
+
+\section{Requisitos não funcionais}
+\begin{itemize}
+  \item \textbf{Fiabilidade:} os alarmes têm de tocar com a aplicação fechada, em modo de repouso
+        (\emph{Doze}) e depois de reiniciar o telemóvel.
+  \item \textbf{Funcionamento sem internet:} avisos, confirmações e registos não podem depender da rede.
+  \item \textbf{Acessibilidade:} letra ajustável (A, A+, A++), botões grandes, pouco texto por ecrã.
+  \item \textbf{Privacidade:} sem conta nem palavra-passe; cada telemóvel só acede aos seus dados.
+  \item \textbf{Compatibilidade:} Android 10 (API 29) ou superior.
+\end{itemize}
+
+\section{Estado das funcionalidades}
+\begin{center}
+\small
+\rowcolors{2}{white}{fundo}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{Ecrã} & \textbf{Funcionalidade} & \textbf{Estado} \\
+\midrule
+01--04 & Primeira abertura, dados, contacto do cuidador, permissões & \feito \\
+--     & Vários perfis no mesmo telemóvel (``Quem está a utilizar?'') & \feito{} (extra) \\
+05     & Hoje: toma de agora, as que faltam, a semana, ligar ao cuidador & \feito \\
+06, 11 & Lista de medicamentos; detalhe com caixa nova, pausa e apagar & \feito \\
+--     & Alterar os horários de um medicamento já criado & \parcialmente{} \\
+07     & Mais: cuidador, tamanho da letra, trocar de pessoa & \feito \\
+08--10 & Assistente de 3 passos para adicionar um medicamento & \feito \\
+12     & Avisos $-20$/$-10$/$-5$ min, à hora e de atraso; ``Já tomei'' e ``Mais tarde'' & \feito \\
+13, 14 & Alarme em ecrã inteiro; toma registada com ``Enganei-me'' (30 s) & \feito \\
+--     & SMS ao cuidador aos 45 minutos & \feito \\
+--     & Reagendar tudo depois de reiniciar o telemóvel & \feito \\
+15     & Histórico: score, desvio médio, padrão invulgar & \feito \\
+15     & Relatório clínico em PDF & \feito{} (extra) \\
+16     & Compras: stock a acabar, envio por WhatsApp/SMS & \feito \\
+13     & Leitura por voz do alarme & \naofeito \\
+08     & Fotografia da caixa & \naofeito \\
+--     & Código de barras e painel remoto do cuidador & \naofeito \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Para alterar os horários de um medicamento é preciso, por agora, apagá-lo e voltar a criá-lo.
+
+\section{Alterações face à proposta inicial}
+\begin{itemize}
+  \item \textbf{Retirado:} código de barras e painel remoto para o cuidador (fora do âmbito de duas
+        semanas), leitura por voz e fotografia da caixa (extras cortados para garantir o obrigatório,
+        como o plano previa se o primeiro marco atrasasse).
+  \item \textbf{Acrescentado:} vários perfis no mesmo telemóvel, útil para um cuidador que acompanha
+        mais do que uma pessoa, e um modo de demonstração com dados de exemplo para a avaliação.
+  \item \textbf{Mudado:} os alarmes usam \cod{setAlarmClock} em vez de
+        \cod{setExactAndAllowWhileIdle} (secção~\ref{sec:alarmes}).
+\end{itemize}
+
+% =====================================================================
+\chapter{Ideia e Arquitetura}
+% =====================================================================
+
+\section{Ecrãs e fluxo de navegação}
+O \emph{wireframe} (Anexo~\ref{anx:wireframe}) tem 16 ecrãs numerados, agrupados em cinco fluxos.
+A navegação principal usa uma \cod{BottomNavigationView} com três separadores (Hoje, Medicamentos e
+Mais), cada um uma \emph{Activity}; os restantes ecrãs abrem-se com \emph{Intents} explícitos e
+recebem os dados nos extras.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figuras/wf_ecras_principais.png}
+  \caption{Ecrãs principais: Hoje (05), Medicamentos (06) e Mais (07).}
+  \label{fig:principais}
+\end{figure}
+
+O ecrã Hoje (Figura~\ref{fig:principais}) foi desenhado para responder a uma única pergunta:
+\emph{``o que tenho de tomar agora?''}. Mostra em destaque a toma que está na hora (ou a menos de 20
+minutos), com o botão ``Já tomei'', e por baixo as que ainda faltam no dia. O ecrã de alarme
+(Figura~\ref{fig:hora}) abre por cima do ecrã de bloqueio e tem só dois botões grandes; depois de
+confirmar, há 30 segundos para desfazer em caso de engano.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/wf_hora_toma.png}
+  \caption{Hora da toma: sequência de avisos (12), alarme em ecrã inteiro (13) e toma registada (14).}
+  \label{fig:hora}
+\end{figure}
+
+\section{Organização em camadas}
+O código separa interface, lógica e dados (Figura~\ref{fig:camadas}). As \emph{Activities} nunca
+falam diretamente com o Firestore: passam sempre pelo \cod{FirestoreRepository}, que é o único
+ponto de contacto com a base de dados. A lógica que não depende do Android (regras de tempo dos
+avisos, score, stock) está em classes de Java puro, testáveis no computador.
+
+Não usámos MVVM (\emph{ViewModel} e \emph{LiveData}): com \emph{Activities} simples e um
+repositório único, a separação acima foi suficiente e manteve o código próximo do que foi dado nas
+aulas práticas. Como os dados vêm de \emph{snapshot listeners} que se registam no \cod{onStart} e
+se removem no \cod{onStop}, a rotação do ecrã não perde dados, que é a principal vantagem que o
+MVVM traria aqui.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.86\textwidth}{!}{%
+\begin{tikzpicture}[
+  caixa/.style={draw=ubiazul, fill=ubiazul!6, rounded corners=3pt, align=center,
+                font=\footnotesize, minimum height=1cm, text width=3.1cm},
+  camada/.style={font=\sffamily\bfseries\footnotesize, text=ubiazul, anchor=east},
+  seta/.style={-{Stealth[length=2mm]}, thick, gray}]
+  \node[caixa] (reg) {\textbf{ui.registo}\\Perfis, Início, Dados, Permissões};
+  \node[caixa, right=0.35cm of reg] (ui) {\textbf{ui.hoje · ui.medicamentos · ui.mais}\\Ecrãs 05--11, 15, 16};
+  \node[caixa, right=0.35cm of ui] (al) {\textbf{alarmes} (ecrãs)\\AlarmeActivity, TomaRegistada};
+  \node[caixa, below=0.9cm of reg] (an) {\textbf{analise}\\ScoreCalculator, Stock, RelatorioPdf};
+  \node[caixa, below=0.9cm of ui] (sch) {\textbf{alarmes}\\AlarmScheduler, Passos, Receivers};
+  \node[caixa, below=0.9cm of al] (not) {\textbf{alarmes}\\NotificacaoHelper, SmsCuidador};
+  \node[caixa, below=0.9cm of sch, text width=6.5cm] (repo) {\textbf{data}\\FirestoreRepository · PrefsHelper\\Medicamento, Toma, Perfil};
+  \node[caixa, below left=0.8cm and -1.2cm of repo, text width=2.6cm, fill=ubilaranja!10, draw=ubilaranja] (fs) {Cloud Firestore\\(+ cache local)};
+  \node[caixa, below right=0.8cm and -1.2cm of repo, text width=2.6cm, fill=ubilaranja!10, draw=ubilaranja] (sp) {SharedPreferences\\\cod{prefs\_lembrete}};
+  \node[camada] at ($(reg.west)+(-0.15,0)$) {Interface};
+  \node[camada] at ($(an.west)+(-0.15,0)$) {Lógica};
+  \node[camada] at ($(repo.west)+(-1.95,0)$) {Dados};
+  \draw[seta] (ui) -- (sch); \draw[seta] (ui) -- (an); \draw[seta] (al) -- (sch);
+  \draw[seta] (sch) -- (not); \draw[seta] (sch) -- (repo); \draw[seta] (ui.south) ++(1.2,0) |- ($(repo.north)+(1.2,0.3)$) -- ++(0,-0.3);
+  \draw[seta] (repo) -- (fs); \draw[seta] (repo) -- (sp);
+\end{tikzpicture}}
+\caption{Camadas e pacotes da aplicação.}
+\label{fig:camadas}
+\end{figure}
+
+\section{Modelo de dados no Firestore}
+Cada telemóvel entra com login anónimo e recebe um \cod{uid}. Tudo fica debaixo de
+\cod{users/\{uid\}}, em três subcoleções:
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Coleção} & \textbf{Campos} \\
+\midrule
+\cod{perfis/\{perfilId\}} & nome, tipo (\cod{TOMA} | \cod{CUIDADOR}), cuidadorNome, cuidadorTelefone, criadoEm \\
+\cod{medicamentos/\{medId\}} & perfilId, nome, dosagem, formato, quantidadePorToma, instrucao, horarios
+  (ex.: \cod{["08:00","20:00"]}), stock, avisoStockDias, ativo \\
+\cod{tomas/\{tomaId\}} & perfilId, medicamentoId, nomeMedicamento, horaPrevista, horaConfirmada,
+  estado (\cod{AGENDADA} | \cod{TOMADA} | \cod{ATRASADA} | \cod{ESQUECIDA}), desvioMin \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+O \cod{tomaId} é \cod{medId\_yyyyMMddHHmm}: como depende só do medicamento e da hora, o mesmo
+alarme nunca cria duas tomas, mesmo que dispare duas vezes ou que o telemóvel reinicie. As horas
+são guardadas em milissegundos (\cod{long}), o que simplifica as consultas por intervalo
+(\cod{whereGreaterThanOrEqualTo} / \cod{whereLessThan}) e as contas do histórico.
+
+Em relação ao plano, os dados da pessoa passaram de campos em \cod{users/\{uid\}} para uma
+subcoleção \cod{perfis}, para suportar várias pessoas no mesmo telemóvel; cada medicamento e cada
+toma levam o \cod{perfilId} do dono. Os ecrãs mostram só o perfil aberto, mas os alarmes tocam para
+todos.
+
+% =====================================================================
+\chapter{Implementação}
+% =====================================================================
+
+\section{Java, bibliotecas, Activities e View Binding}
+A aplicação está escrita em Java 11 com layouts em XML (\cod{LinearLayout}, \cod{ConstraintLayout}
+e componentes Material), \cod{minSdk} 29 e \cod{targetSdk} 37. As dependências externas são poucas:
+AppCompat, Material Components (para a \cod{BottomNavigationView}, cartões e diálogos) e o Firebase
+(BoM 34: Firestore e Authentication).
+
+Há 14 \emph{Activities}, uma por ecrã ou grupo de ecrãs; não usámos \emph{Fragments} nem
+\emph{Jetpack Compose}, seguindo o modelo das aulas (várias \emph{Activities} ligadas por
+\emph{Intents}). Não há APIs remotas além do Firebase. O \emph{View Binding} está ativo no
+\cod{build.gradle} e é usado nos ecrãs das partes B e C e nos ecrãs 06 e 11
+(\cod{ActivityHojeBinding}, \cod{ItemMedicamentoBinding}\ldots), evitando \cod{findViewById} e
+erros de tipo. As listas usam \cod{ListView} com \cod{ArrayAdapter} e um layout por linha, como no
+Lab~8; no ecrã Hoje, o cartão da toma de agora e o resumo da semana são o cabeçalho e o rodapé da
+própria lista, para que tudo deslize em conjunto.
+
+O tamanho da letra (A, A+, A++) é aplicado em todas as \emph{Activities} no
+\cod{attachBaseContext}, multiplicando o \cod{fontScale} por 1, 1,15 ou 1,3. Assim respeita também
+a letra escolhida nas definições do Android.
+
+\section{Persistência: Firestore, SharedPreferences e modo offline}
+\textbf{Firestore.} O \cod{FirestoreRepository} é um \emph{singleton} com os métodos combinados no
+plano (\cod{adicionarMedicamento}, \cod{ouvirTomasDoDia}, \cod{confirmarToma}\ldots). As respostas
+chegam sempre na \emph{thread} principal, através de uma interface \cod{Callback<T>} com um único
+método, o que permite usar \emph{lambdas}. Os ecrãs que mudam em tempo real (Hoje, Medicamentos,
+Detalhe) usam \emph{snapshot listeners}, registados no \cod{onStart} e removidos no \cod{onStop}.
+
+\textbf{Login anónimo.} Os pedidos feitos antes de o login terminar ficam numa fila e só correm
+quando já há \cod{uid}. O login é feito logo na classe \cod{App}, para os \emph{receivers} dos alarmes,
+que correm com a aplicação fechada, já terem utilizador.
+
+\textbf{Modo offline.} O Firestore mantém uma cópia local e envia as escritas quando houver rede.
+Para isso funcionar, os identificadores dos documentos são criados no telemóvel
+(\cod{db.collection(...).document().getId()}), sem esperar pelo servidor: o ecrã 10 grava o
+medicamento e marca os alarmes imediatamente, com ou sem internet.
+
+\textbf{Operações seguras.} \cod{confirmarToma} não faz nada se a toma já estiver \cod{TOMADA}, por
+isso o stock nunca desce duas vezes (por exemplo, ``Já tomei'' na notificação e no ecrã Hoje);
+o estado e o stock são escritos no mesmo \cod{WriteBatch}. Ao apagar ou pausar um medicamento, as
+tomas \cod{AGENDADAS} futuras são apagadas, para não ficarem no ecrã Hoje; o histórico fica.
+
+\textbf{SharedPreferences.} O ficheiro \cod{prefs\_lembrete} guarda o perfil aberto, o contacto do
+cuidador e o tamanho da letra, e uma cópia do contacto de cada perfil, usada pelo SMS quando o alarme
+é de um perfil que não está aberto. A parte B usa um segundo ficheiro, \cod{alarmes\_b}, para saber
+que tomas já foram feitas e que horários estão marcados, sem precisar da rede.
+
+\section{Alarmes, BroadcastReceivers e trabalho assíncrono}
+\label{sec:alarmes}
+Cada toma tem 13 avisos, todos marcados de uma vez no \cod{AlarmManager}
+(Figura~\ref{fig:linha}). De cada horário há sempre a próxima toma marcada: quando o alarme da hora
+dispara, marca logo a do dia seguinte, formando uma cadeia contínua.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=0.17cm, font=\scriptsize]
+  \draw[-{Stealth}, thick, gray] (-23,0) -- (49,0) node[right] {min};
+  \foreach \m/\c in {-20/ubiazul,-10/ubiazul,-5/ubiazul} {\fill[\c] (\m,0) circle (2.6pt); \node[above=2pt] at (\m,0) {\m};}
+  \fill[ok] (0,0) circle (3.4pt); \node[above=3pt, ok, font=\scriptsize\bfseries] at (0,0) {0};
+  \foreach \m in {5,10,...,40} {\fill[parcial] (\m,0) circle (2.6pt); \node[above=2pt] at (\m,0) {\m};}
+  \fill[nao] (45,0) circle (3.4pt); \node[above=3pt, nao, font=\scriptsize\bfseries] at (45,0) {45};
+  \node[below=6pt, ubiazul, align=center] at (-12.5,0) {pré-avisos\\(só notificação)};
+  \node[below=6pt, ok, align=center] at (0,0) {à hora\\ecrã 13};
+  \node[below=6pt, parcial, align=center] at (22.5,0) {atraso: aviso de 5 em 5 min\\toma \cod{ATRASADA}};
+  \node[below=6pt, nao, align=center] at (45,0) {\cod{ESQUECIDA}\\SMS};
+\end{tikzpicture}}
+\caption{Os 13 avisos de uma toma, em minutos relativamente à hora marcada.}
+\label{fig:linha}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{\cod{AlarmReceiver}} recebe cada aviso. Se a toma já foi feita, não mostra nada; se é
+        um aviso de atraso marca a toma como \cod{ATRASADA}; aos 45 minutos marca-a \cod{ESQUECIDA} e
+        envia o SMS ao cuidador.
+  \item \textbf{\cod{AcaoReceiver}} trata os botões ``Já tomei'' e ``Mais tarde'' da notificação,
+        sem abrir a aplicação. ``Mais tarde'' cala os avisos durante 10 minutos, mas mantém o SMS
+        dos 45 minutos.
+  \item \textbf{\cod{BootReceiver}} volta a marcar todos os alarmes depois de reiniciar o telemóvel ou
+        de o utilizador dar a permissão de alarmes exatos. Como a leitura dos medicamentos é
+        assíncrona, usa \cod{goAsync()} para o sistema não terminar o \emph{receiver} antes do fim.
+\end{itemize}
+
+Cada aviso é um \cod{PendingIntent} distinto, identificado por um URI com o \cod{tomaId} e o
+passo (por exemplo, \cod{lembrete://aviso/.../-10}); sem ele, o Android considerava todos os avisos iguais e
+cada um substituía o anterior. A notificação é construída só com os extras do \emph{Intent}, sem ler
+a base de dados, e usa sempre o mesmo ID por toma, para o aviso seguinte substituir o anterior em vez
+de se acumularem. À hora certa, a notificação traz um \emph{full-screen intent} que abre o ecrã 13
+por cima do bloqueio (\cod{showWhenLocked} e \cod{turnScreenOn}).
+
+\begin{lstlisting}[caption={Marcar um aviso (excerto de \cod{AlarmScheduler}).}]
+if (podeAlarmesExatos(ctx)) {
+    // setAlarmClock: em repouso o setExactAndAllowWhileIdle só toca 1 vez a cada 9 min
+    am.setAlarmClock(new AlarmManager.AlarmClockInfo(quando, abrirApp(ctx)), pi);
+} else {
+    // sem permissão: alarme aproximado, em vez de uma SecurityException
+    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, pi);
+}
+\end{lstlisting}
+
+\section{Permissões, segurança e privacidade}
+\begin{itemize}
+  \item \textbf{Permissões pedidas no ecrã 04:} notificações (Android 13+), envio de SMS e alarmes
+        exatos (Android 12+, nas definições do sistema). A aplicação funciona sem qualquer uma delas,
+        com menos garantias: sem alarmes exatos usa alarmes aproximados, sem SMS não avisa o cuidador.
+  \item \textbf{Contactos:} o cuidador é escolhido com \cod{ACTION\_PICK}, que dá acesso apenas ao
+        contacto escolhido, sem a permissão \cod{READ\_CONTACTS}.
+  \item \textbf{Login anónimo:} não há conta, e-mail nem palavra-passe; o \cod{uid} identifica o
+        telemóvel. As regras do Firestore (ficheiro \cod{firestore.rules}) só deixam cada
+        utilizador ler e escrever os seus dados: \cod{match /users/\{userId\}/\{document=**\}}
+        com \cod{allow read, write: if request.auth.uid == userId}.
+  \item \textbf{Componentes protegidos:} os três \emph{receivers} e as \emph{Activities} internas
+        têm \cod{exported="false"}, para outras aplicações não os poderem chamar.
+  \item \textbf{Dados de saúde:} são dados sensíveis, por isso guardamos o mínimo (nome, medicamento,
+        horas) e o \cod{google-services.json} não está no repositório público. O PDF é gravado nas
+        Transferências através do \cod{MediaStore}, sem pedir acesso ao armazenamento, e só é
+        partilhado se o utilizador o enviar.
+\end{itemize}
+
+\section{Principais decisões técnicas}
+\begin{enumerate}
+  \item \textbf{\cod{setAlarmClock} em vez de \cod{setExactAndAllowWhileIdle}.} Nos testes, em
+        modo de repouso, o segundo só tocava de 9 em 9 minutos, o que estragava a sequência de
+        avisos de 5 em 5 minutos.
+  \item \textbf{Todos os avisos marcados de uma vez.} É simples e fiável, mas são 13 alarmes por toma
+        e o Android aceita cerca de 500 por aplicação (perto de 38 horários diários); se fosse
+        preciso mais, marcar-se-ia um aviso de cada vez.
+  \item \textbf{SMS sem acentos.} Em testes no Android 17, o texto com acentos provocava uma
+        \cod{SecurityException} no \cod{divideMessage}; o texto passou a ser normalizado.
+  \item \textbf{Contratos fixos entre as partes} (nomes do Firestore, chaves das
+        \emph{SharedPreferences} e extras dos \emph{Intents}), definidos no primeiro dia, para que
+        cada elemento trabalhasse sem esperar pelos outros.
+\end{enumerate}
+
+% =====================================================================
+\chapter{Organização do Trabalho Coletivo}
+% =====================================================================
+
+\section{Divisão de tarefas}
+O trabalho foi dividido em três áreas independentes, cada uma com dono de ponta a ponta (ecrãs,
+código e secção do relatório), ligadas pelos contratos comuns descritos acima:
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{Área} & \textbf{Ecrãs e classes} \\
+\midrule
+\alunoA{} (A) & Dados e registo & 01--04, 06, 08--11; \cod{FirestoreRepository}, \cod{PrefsHelper}, perfis \\
+\alunoB{} (B) & Alarmes e notificações & 12--14; \cod{AlarmScheduler}, receivers, \cod{NotificacaoHelper}, SMS \\
+\alunoC{} (C) & Ecrã principal e acompanhamento & 05, 07, 15, 16; \cod{ScoreCalculator}, PDF, navegação; coordenação do relatório \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+O calendário tinha três marcos: a 4/12 a aplicação regista, toca e confirma; a 8/12 tudo o que é
+obrigatório funciona; a 10/12 \emph{code freeze}. Havia reuniões curtas de 15 minutos à noite (o que
+fiz, o que vou fazer, o que me bloqueia).
+
+\section{Contributo de cada elemento}
+\textbf{\alunoA{} (Pessoa A).} Criei o projeto e a ligação ao Firebase, o
+\cod{FirestoreRepository} com o login anónimo e o modo offline, a primeira abertura (ecrãs 01--04),
+o ecrã de perfis e os ecrãs de medicamentos (06, assistente 08--10 e detalhe 11). Substituí a versão
+provisória do repositório que as partes B e C usavam pela versão real, sem mudar os nomes dos
+métodos.
+
+\textbf{\alunoB{} (Pessoa B).} Fiz os alarmes e as notificações: a cadeia de avisos, os botões
+da notificação, os avisos de atraso, o SMS ao cuidador, o reagendamento depois de reiniciar e os
+ecrãs 13 e 14. Escrevi os testes unitários das regras de tempo (\cod{Passos}) e identifiquei os
+problemas do \cod{setExactAndAllowWhileIdle} e dos acentos no SMS.
+
+\textbf{\alunoC{} (Pessoa C).} Fiz a navegação por separadores, os ecrãs Hoje, Mais, Histórico e
+Compras, o cálculo do score e do stock com testes unitários, o relatório em PDF e a partilha por
+WhatsApp/SMS. Coordenei e juntei o relatório.
+
+\section{Git, GitHub e estratégia de integração}
+O código está num repositório privado no GitHub. Cada parte foi desenvolvida num ramo próprio
+(\cod{b-alarmes}, \cod{bc-junto}, \cod{integracao}). Para não depender da parte A, as partes B e C
+começaram com um repositório provisório com os mesmos métodos do plano, mas com os dados guardados no
+telemóvel; quando a parte A ficou pronta, bastou trocar essa classe. As partes B e C foram juntas
+primeiro, num \emph{pull request} revisto, e a parte A juntou-se depois no ramo \cod{integracao}.
+Ficheiros partilhados (\cod{AndroidManifest.xml}, \cod{build.gradle}, \cod{strings.xml}) só eram
+alterados depois de avisar o grupo, e cada parte tem o seu próprio ficheiro de textos
+(\cod{strings\_alarmes.xml}, \cod{strings\_c.xml}), o que evitou conflitos. \cod{local.properties},
+\cod{build/} e \cod{.idea/} não são versionados.
+
+\section{Comunicação e dificuldades}
+A principal dificuldade foi coordenar três partes dependentes com pouco tempo e dois feriados pelo
+meio; os contratos fixos e o repositório provisório deixaram cada um testar a sua parte sozinho. As alterações aos contratos (por exemplo, o
+\cod{Context} como primeiro argumento do \cod{AlarmScheduler} e o método novo \cod{desfazerToma})
+foram registadas por escrito no plano e no README de cada ramo.
+
+% =====================================================================
+\chapter{Testes e Resultados}
+% =====================================================================
+
+\section{Estratégia de testes}
+Usámos três níveis de teste:
+\begin{enumerate}
+  \item \textbf{Testes unitários} (JUnit, no computador) da lógica em Java puro: 19 testes em
+        \cod{PassosTest}, \cod{ScoreCalculatorTest}, \cod{StockTest}, \cod{NotificacaoHelperTest} e
+        \cod{TextoTest}, todos a passar (\cod{./gradlew testDebugUnitTest}). Cobrem, por exemplo, a
+        próxima hora de um horário na mudança de dia e de hora de verão, o score com tomas
+        esquecidas e os dias que o stock ainda dura.
+  \item \textbf{Painel de teste} dentro da aplicação, que carrega 4 medicamentos e 7 dias de
+        histórico e marca tomas para daqui a 2 ou 21 minutos, para ver toda a cadeia de avisos sem
+        esperar.
+  \item \textbf{Testes manuais} no emulador do Android Studio (Android 17, API 37, ecrã
+        1080$\times$2400), com os casos normais e as situações-limite da tabela seguinte. Como o
+        grupo não tem nenhum telemóvel Android, e com o acordo do docente, todos os testes foram
+        feitos no emulador. Para os casos mais delicados usámos o \cod{adb}: bloqueio com PIN
+        (\cod{locksettings}), rede desligada (\cod{svc wifi/data disable}), reinício
+        (\cod{adb reboot}) e consulta dos alarmes marcados (\cod{dumpsys alarm}).
+\end{enumerate}
+
+\section{Casos de teste}
+\begin{center}
+\small
+\rowcolors{2}{white}{fundo}
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\toprule
+\textbf{Caso} & \textbf{Resultado} \\
+\midrule
+Adicionar medicamento, alarme toca, ``Já tomei'' & Toma \cod{TOMADA} no Firestore, stock desce, ecrã Hoje atualiza-se sozinho \\
+``Já tomei'' na notificação e depois no ecrã Hoje & Stock desce só uma vez \\
+Sem resposta durante 45 minutos & Avisos de 5 em 5 min, toma \cod{ESQUECIDA} e SMS enviado ao cuidador (registado nas mensagens enviadas do emulador; a receção não foi confirmada, por não haver um segundo aparelho) \\
+``Mais tarde'' (botão da notificação) & Os avisos dos 10 min seguintes são retirados, há um novo aviso 10 min depois e o SMS dos 45 min mantém-se (\cod{dumpsys alarm}) \\
+``Enganei-me'' no ecrã 14 & Toma volta a \cod{ATRASADA}, stock reposto, avisos remarcados \\
+Ecrã bloqueado com PIN à hora da toma & O ecrã acende e o ecrã 13 abre por cima do bloqueio; ``Já tomei'' funciona sem desbloquear \\
+Reinício a meio de uma toma atrasada & \cod{BootReceiver} volta a marcar a toma seguinte e, depois da correção descrita abaixo, também os avisos e o SMS da toma em curso \\
+Sem internet & Alarme e ``Já tomei'' funcionam, Hoje e stock atualizam-se; ao voltar a rede os dados chegam ao Firestore (confirmado apagando a cache local e voltando a abrir a app) \\
+Sem permissão de alarmes exatos & Alarme aproximado, sem erro \\
+Apagar ou pausar um medicamento & Alarmes cancelados; toma futura sai do ecrã Hoje \\
+Mudança de hora (verão/inverno) & Próxima toma calculada corretamente (teste unitário) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Problemas encontrados e corrigidos}
+\begin{itemize}
+  \item Em repouso, os avisos com \cod{setExactAndAllowWhileIdle} chegavam com até 9 minutos de
+        atraso; passou-se a \cod{setAlarmClock}.
+  \item Sem um URI próprio, os \cod{PendingIntent} dos avisos substituíam-se uns aos outros.
+  \item O SMS com acentos falhava no Android 17; o texto passou a ser enviado sem acentos.
+  \item A aplicação não instalava em aparelhos sem rede móvel; a funcionalidade
+        \cod{android.hardware.telephony} passou a ser opcional.
+  \item Tomas de medicamentos apagados ou em pausa continuavam no ecrã Hoje; passaram a ser apagadas.
+  \item Depois de reiniciar, o \cod{BootReceiver} só marcava a próxima toma \emph{depois de agora}:
+        uma toma atrasada que estivesse a decorrer (por exemplo, reinício às 15:20 para a toma das
+        15:13) perdia os avisos de atraso e o SMS dos 45 minutos. No reinício, a procura passou a
+        começar 45 minutos antes; se a hora dessa toma já passou, marca-se logo também a seguinte,
+        porque era o alarme da hora que o fazia. Ao criar um medicamento mantém-se o comportamento
+        anterior, para não começar com avisos de atraso.
+\end{itemize}
+
+\section{Limitações}
+A aplicação só foi testada no emulador. O envio de SMS, os alarmes em repouso prolongado e o
+comportamento com o ecrã bloqueado podem variar num telemóvel real, sobretudo em marcas que limitam
+as aplicações em segundo plano. Com o ecrã ligado e desbloqueado, o Android mostra a notificação no
+topo do ecrã em vez do ecrã 13 inteiro, que é o comportamento normal de um \emph{full-screen intent}.
+Se o telemóvel reiniciar depois de ``Mais tarde'', o adiamento perde-se e os avisos voltam ao ritmo
+normal de 5 em 5 minutos. O PDF não foi verificado em todos os
+leitores. A aplicação não sincroniza com o telemóvel do cuidador: este só é avisado por SMS.
+
+% =====================================================================
+\chapter{Conclusões e Trabalho Futuro}
+% =====================================================================
+
+\section{Objetivos cumpridos}
+Os objetivos definidos foram cumpridos: a aplicação regista medicamentos na \emph{cloud}, avisa antes
+e à hora de cada toma, insiste quando não há confirmação, avisa o cuidador por SMS e mostra o
+histórico, o score e o stock. Nos testes no emulador, funcionou sem internet, com o ecrã bloqueado e depois de
+reiniciar. Dos extras previstos, fizemos o relatório em PDF e acrescentámos vários perfis no mesmo
+telemóvel; ficaram de fora a leitura por voz e a fotografia da caixa.
+
+\section{O que aprendemos}
+\begin{itemize}
+  \item \textbf{\alunoA:} trabalhar com uma base de dados na \emph{cloud} que tem de funcionar sem
+        rede, e desenhar uma API para outros a usarem sem ver o código.
+  \item \textbf{\alunoB:} o comportamento real dos alarmes no Android (modo \emph{Doze}, limites,
+        permissões) é muito diferente do que a documentação deixa prever e só se descobre testando.
+  \item \textbf{\alunoC:} desenhar para pessoas com dificuldades obriga a cortar: um ecrã, uma
+        pergunta, um botão principal.
+\end{itemize}
+Em conjunto, aprendemos que fixar os contratos entre as partes no primeiro dia é o que permite a
+três pessoas trabalharem em paralelo.
+
+\section{Trabalho futuro}
+\begin{itemize}
+  \item Editar os horários de um medicamento sem o apagar.
+  \item Aplicação ou painel para o cuidador, com as tomas em tempo real e notificações em vez de SMS.
+  \item Leitura por voz do alarme, fotografia da caixa e leitura do código de barras.
+  \item Medicamentos com horários irregulares (dia sim, dia não; só alguns dias da semana).
+  \item Interações entre medicamentos e ligação a bases de dados de medicamentos (Infarmed).
+\end{itemize}
+
+% =====================================================================
+%  REFERÊNCIAS
+% =====================================================================
+\clearpage
+\capitulonovapaginatrue
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{Referências}
+\bibitem{alarms} Android Developers. \emph{Schedule alarms}.
+  \url{https://developer.android.com/develop/background-work/services/alarms/schedule}
+\bibitem{notif} Android Developers. \emph{Create a notification} e \emph{Time-sensitive notifications}.
+  \url{https://developer.android.com/develop/ui/views/notifications}
+\bibitem{doze} Android Developers. \emph{Optimize for Doze and App Standby}.
+  \url{https://developer.android.com/training/monitoring-device-state/doze-standby}
+\bibitem{broadcast} Android Developers. \emph{Broadcasts overview}.
+  \url{https://developer.android.com/develop/background-work/background-tasks/broadcasts}
+\bibitem{binding} Android Developers. \emph{View binding}.
+  \url{https://developer.android.com/topic/libraries/view-binding}
+\bibitem{firestore} Firebase. \emph{Cloud Firestore}, \emph{Access data offline} e \emph{Security Rules}.
+  \url{https://firebase.google.com/docs/firestore}
+\bibitem{auth} Firebase. \emph{Authenticate with Firebase Anonymously on Android}.
+  \url{https://firebase.google.com/docs/auth/android/anonymous-auth}
+\bibitem{material} Material Design 3. \url{https://m3.material.io}
+\bibitem{aulas} Materiais das aulas teóricas e práticas de \unidadeCurricular{} (Labs 2--8), UBI, 2026/27.
+\end{thebibliography}
+
+% =====================================================================
+%  ANEXOS
+% =====================================================================
+\appendix
+\chapter{Wireframe}
+\label{anx:wireframe}
+O \emph{wireframe} completo, com os 16 ecrãs e as ligações entre eles, foi o ponto de partida da
+divisão de tarefas. As figuras seguintes mostram os fluxos de primeira abertura, de adicionar e
+gerir medicamentos e de acompanhamento.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figuras/wf_primeira_abertura.png}
+  \caption{Primeira abertura (ecrãs 01--04).}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/wf_adicionar.png}
+  \caption{Adicionar e gerir medicamentos (ecrãs 08--11).}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/wf_acompanhamento.png}
+  \caption{Acompanhamento: Histórico (15) e Compras (16).}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/wireframe_completo.png}
+  \caption{Wireframe completo.}
+\end{figure}
+
+\end{document}

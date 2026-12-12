@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore da app Lembrete de Medicamentos.
+// Cada telemóvel entra com login anónimo e só pode ler e escrever debaixo de users/{o seu uid}:
+//   users/{uid}/perfis/{perfilId}
+//   users/{uid}/medicamentos/{medId}
+//   users/{uid}/tomas/{medId_yyyyMMddHHmm}
+// Tudo o resto fica fechado. Publicar em: consola do Firebase -> Firestore -> Regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

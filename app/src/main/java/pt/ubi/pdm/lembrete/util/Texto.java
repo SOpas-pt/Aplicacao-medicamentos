@@ -19,9 +19,23 @@ public final class Texto {
 
     /** Ex.: "1 comprimido, depois de comer". */
     public static String dose(Medicamento m) {
-        String dose = new DecimalFormat("0.##").format(m.quantidadePorToma) + " " + m.formato
-                + (m.quantidadePorToma > 1 ? "s" : "");
+        String dose = new DecimalFormat("0.##").format(m.quantidadePorToma) + " "
+                + unidade(m.formato, m.quantidadePorToma);
         return m.instrucao == null || m.instrucao.isEmpty() ? dose : dose + ", " + m.instrucao;
+    }
+
+    /** "comprimido" -> "comprimidos" quando é mais de 1; "ml" não muda. Sem formato: "unidade". */
+    static String unidade(String formato, double quantidade) {
+        String f = formato == null || formato.trim().isEmpty() ? "unidade" : formato.trim();
+        if (quantidade <= 1 || f.equals("ml") || f.endsWith("s")) return f;
+        return f + "s";
+    }
+
+    /** Ex.: "Benuron 400 mg" (sem "null" quando não há dosagem). */
+    public static String nome(Medicamento m) {
+        String nome = m.nome == null ? "" : m.nome;
+        String dosagem = m.dosagem == null ? "" : m.dosagem;
+        return (nome + " " + dosagem).trim();
     }
 
     /** A hora no formato do telemóvel (14:00 ou 2:00 PM). */

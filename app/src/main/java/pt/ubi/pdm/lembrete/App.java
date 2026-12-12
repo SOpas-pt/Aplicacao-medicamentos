@@ -3,9 +3,11 @@ package pt.ubi.pdm.lembrete;
 import android.app.Application;
 import android.content.Context;
 
+import pt.ubi.pdm.lembrete.data.FirestoreRepository;
+
 /**
- * Guarda o contexto da app, para o repositório poder ser usado sem o passar de mão em mão
- * (também pelos receivers, que correm com a app fechada).
+ * Guarda o contexto da app e faz logo o login anónimo no Firebase,
+ * para os receivers dos alarmes (que correm com a app fechada) já terem utilizador.
  */
 public class App extends Application {
 
@@ -15,6 +17,7 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         contexto = this;
+        FirestoreRepository.get().garantirLogin(null);
     }
 
     public static Context contexto() {
